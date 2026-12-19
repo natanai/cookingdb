@@ -268,7 +268,19 @@ function renderIngredientsList(recipe, state, onUnitChange) {
             if (typeof onUnitChange === 'function') onUnitChange();
           });
 
-          li.appendChild(unitSelect);
+          const prefix = `${display?.amountStr} ${display?.convertedUnitLabel} `;
+          if (display?.amountStr && display?.convertedUnitLabel && entry.text.startsWith(prefix)) {
+            const amount = document.createElement('span');
+            amount.textContent = display.amountStr + ' ';
+            unitSelect.classList.add('unit-inline');
+            unitSelect.setAttribute('aria-label', 'Measurement for ' + entry.option.display);
+            unitSelect.selectedOptions[0].textContent = display.convertedUnitLabel;
+            textEl.textContent = entry.text.slice(prefix.length);
+            li.insertBefore(amount, textEl);
+            li.insertBefore(unitSelect, textEl);
+          } else {
+            li.appendChild(unitSelect);
+          }
 
           if (
             display &&
@@ -295,9 +307,13 @@ function renderIngredientsList(recipe, state, onUnitChange) {
               parts.push(`1 ${display.baseUnitLabel} = ${factorStr} ${display.convertedUnitLabel}`.trim());
             }
 
-            const note = document.createElement('div');
+            const note = document.createElement('details');
             note.className = 'conversion-note';
-            note.textContent = parts.join(' · ');
+            const summary = document.createElement('summary');
+            summary.textContent = 'Conversion details';
+            const explanation = document.createElement('div');
+            explanation.textContent = parts.join(' · ');
+            note.append(summary, explanation);
             textEl.title = parts.join(' | ');
             li.appendChild(note);
           }
