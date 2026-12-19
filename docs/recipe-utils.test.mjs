@@ -5,6 +5,7 @@ import {
   formatUnitLabel,
   formatStepText,
   renderIngredientLines,
+  renderConsolidatedIngredientLines,
   ingredientDisplay,
   kitchenEstimateForOption,
   scaleMultiplierForAvailableAmount,
@@ -330,3 +331,23 @@ function runTests() {
 }
 
 console.log(runTests());
+
+// Consolidated totals must not mutate step-level quantities.
+{
+  const option = (ratio, unit, prep = '') => ({ ingredient_id: 'butter', display: 'butter', ratio, unit, prep });
+  const recipe = { token_order: ['a','b','c'], ingredients: {
+    a: { options: [option('2','tbsp')] },
+    b: { options: [option('9','tsp')] },
+    c: { options: [option('1','tbsp','melted')] },
+  }, choices: {}, steps: [{text:'Add {{a}}.'},{text:'Add {{b}}.'}] };
+  const state = { multiplier: 1, panMultiplier: 1, restrictions: {}, selectedOptions: {}, unitSelections: {a:'tbsp',b:'tbsp'} };
+  const lines = renderConsolidatedIngredientLines(recipe,state);
+  assert.equal(lines.length,2);
+  assert.equal(lines[0].entries[0].display.displayAmount,5);
+  assert.deepEqual(lines[0].entries[0].memberTokens,['a','b']);
+  assert.match(lines[0].entries[0].breakdown,/2 \\+ 3 = 5/);
+  assert.equal(scaleMultiplierForAvailableAmount(1,5,4),0.8);
+  assert.equal(renderIngredientLines(recipe,state).length,3);
+  assert.match(renderStepLines(recipe,state)[0].text,/2 tablespoons/);
+  assert.match(renderStepLines(recipe,state)[1].text,/3 tablespoons/);
+}
