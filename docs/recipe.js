@@ -5,6 +5,7 @@ import {
   recipeDefaultCompatibility,
   hasNonCompliantAlternative,
   renderIngredientLines,
+  renderConsolidatedIngredientLines,
   renderStepLines,
   groupLinesBySection,
   selectOptionForToken,
@@ -235,7 +236,7 @@ function renderIngredientsList(recipe, state, onUnitChange) {
 
   list.innerHTML = '';
 
-  const lines = renderIngredientLines(recipe, { ...state, recipe });
+  const lines = renderConsolidatedIngredientLines(recipe, { ...state, recipe });
 
   if (!lines.length) {
     const li = document.createElement('li');
@@ -285,7 +286,7 @@ function renderIngredientsList(recipe, state, onUnitChange) {
             unitSelect.appendChild(opt);
           });
           unitSelect.addEventListener('change', () => {
-            unitSelections[entry.token] = unitSelect.value;
+            for (const token of entry.memberTokens || [entry.token]) unitSelections[token] = unitSelect.value;
             if (typeof onUnitChange === 'function') onUnitChange();
           });
 
@@ -340,6 +341,13 @@ function renderIngredientsList(recipe, state, onUnitChange) {
           }
         }
 
+        if (entry.breakdown) {
+          const breakdown = document.createElement('span');
+          breakdown.className = 'ingredient-breakdown';
+          breakdown.textContent = entry.breakdown;
+          li.appendChild(breakdown);
+        }
+
         const kitchenEstimate = kitchenEstimateForOption(
           entry.option,
           getEffectiveMultiplier(state),
@@ -370,7 +378,7 @@ function renderIngredientsList(recipe, state, onUnitChange) {
         li.appendChild(altSpan);
       }
 
-      attachCookingCheck(li, state, 'ingredient:' + JSON.stringify(line.entries.map(entry => [entry.token, entry.option?.ingredient_id, entry.option?.display, entry.option?.ratio, entry.option?.unit])), 'Mark ingredient complete: ' + line.text);
+      attachCookingCheck(li, state, 'ingredient:' + JSON.stringify(line.entries.map(entry => [entry.memberTokens || [entry.token], entry.option?.ingredient_id, entry.option?.display, entry.option?.ratio, entry.option?.unit])), 'Mark ingredient complete: ' + line.text);
       list.appendChild(li);
     });
   });
@@ -457,7 +465,7 @@ function renderPrintRecipe(recipe, state) {
 
   const printState = { ...state, recipe };
 
-  const ingredientLines = renderIngredientLines(recipe, printState);
+  const ingredientLines = renderConsolidatedIngredientLines(recipe, printState);
   const ingredientSections = groupLinesBySection(ingredientLines, recipe.ingredient_sections || []);
   appendPrintSections(
     ingredientsEl,
