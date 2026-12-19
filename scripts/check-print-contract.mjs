@@ -25,8 +25,11 @@ if (!recipeJs.includes('renderPrintRecipe(recipe, state)')) {
   throw new Error('renderPrintRecipe(recipe, state) must be called from the recipe rerender flow.');
 }
 
-if (!recipeJs.includes('renderIngredientLines')) {
-  throw new Error('Print rendering must use canonical renderIngredientLines().');
+const recipeUtils = fs.readFileSync('docs/recipe-utils.js', 'utf8');
+const printRenderer = recipeJs.slice(recipeJs.indexOf('function renderPrintRecipe'), recipeJs.indexOf('function renderRecipe('));
+if (!printRenderer.includes('renderConsolidatedIngredientLines(recipe, printState)') ||
+    !/function renderConsolidatedIngredientLines\(recipe, state\)\s*\{\s*const lines = renderIngredientLines\(recipe, state\)/.test(recipeUtils)) {
+  throw new Error('Print must derive its totals from the canonical ingredient lines.');
 }
 
 if (!recipeJs.includes('renderStepLines')) {

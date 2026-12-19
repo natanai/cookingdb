@@ -5,7 +5,6 @@ import {
   restrictionsActive,
   recipeDefaultCompatibility,
   hasNonCompliantAlternative,
-  renderIngredientLines,
   renderConsolidatedIngredientLines,
   renderStepLines,
   groupLinesBySection,
@@ -14,7 +13,7 @@ import {
   getEffectiveMultiplier,
   kitchenEstimateForOption,
   unitOptionsFor,
-  convertUnitAmount,
+  ingredientDisplay,
 } from './recipe-utils.js';
 import {
   DIETARY_BADGES,
@@ -248,6 +247,8 @@ function attachCookingCheck(li, state, key, label) {
 function renderIngredientsList(recipe, state, onUnitChange) {
   const list = document.getElementById('ingredients-list');
   if (!list) return;
+  const focusedToken = list.contains(document.activeElement) ? document.activeElement.dataset.token : null;
+  let restoreFocus;
 
   list.innerHTML = '';
 
@@ -273,94 +274,71 @@ function renderIngredientsList(recipe, state, onUnitChange) {
     section.lines.forEach((line) => {
       const li = document.createElement('li');
 
+      const content = document.createElement('div');
+      content.className = 'ingredient-content';
+      li.appendChild(content);
+      const notes = [];
+
       line.entries.forEach((entry, idx) => {
-        const recipeId = entry.option?.ingredient_id;
-        const recipeIndex = state.recipeIndex;
-        const textEl = recipeId && recipeIndex?.has?.(recipeId) ? document.createElement('a') : document.createElement('span');
-        if (textEl.tagName === 'A') {
+        const { option, display, token } = entry;
+        const recipeId = option?.ingredient_id;
+        const linked = recipeId && state.recipeIndex?.has?.(recipeId);
+        const textEl = document.createElement(linked ? 'a' : 'span');
+        if (linked) {
           textEl.href = `recipe.html?id=${encodeURIComponent(recipeId)}`;
           textEl.className = 'ingredient-link';
         }
-        textEl.textContent = entry.text;
-        li.appendChild(textEl);
 
-        const unitOptions = unitOptionsFor(entry.option?.unit);
-        const unitSelections = state.unitSelections || (state.unitSelections = {});
-        const selectedUnit = unitSelections[entry.token];
-        const display = entry.display;
-
-        if (unitOptions.length > 1 && entry.option?.ratio) {
-          const unitSelect = document.createElement('select');
-          unitSelect.className = 'unit-select';
-          const currentUnit = selectedUnit || display?.displayUnit || entry.option.unit;
-          unitOptions.forEach((unit) => {
-            const opt = document.createElement('option');
-            opt.value = unit.id;
-            opt.textContent = unit.label;
-            if (unit.id === currentUnit) opt.selected = true;
-            unitSelect.appendChild(opt);
-          });
-          unitSelect.addEventListener('change', () => {
-            for (const token of entry.memberTokens || [entry.token]) unitSelections[token] = unitSelect.value;
-            if (typeof onUnitChange === 'function') onUnitChange();
-          });
-
-          const prefix = `${display?.amountStr} ${display?.convertedUnitLabel} `;
-          if (display?.amountStr && display?.convertedUnitLabel && entry.text.startsWith(prefix)) {
-            const amount = document.createElement('span');
-            amount.textContent = display.amountStr + ' ';
-            unitSelect.classList.add('unit-inline');
-            unitSelect.setAttribute('aria-label', 'Measurement for ' + entry.option.display);
-            unitSelect.selectedOptions[0].textContent = display.convertedUnitLabel;
-            textEl.textContent = entry.text.slice(prefix.length);
-            li.insertBefore(amount, textEl);
-            li.insertBefore(unitSelect, textEl);
-          } else {
-            li.appendChild(unitSelect);
+        const units = unitOptionsFor(option?.unit);
+        if (units.length > 1 && display?.amountStr && display.convertedUnitLabel) {
+          const measure = document.createElement('span');
+          measure.className = 'ingredient-measure';
+          const picker = document.createElement('span');
+          picker.className = 'unit-picker';
+          const label = document.createElement('span');
+          label.setAttribute('aria-hidden', 'true');
+          label.textContent = display.convertedUnitLabel;
+          const select = document.createElement('select');
+          select.className = 'unit-select';
+          select.dataset.token = token;
+          select.setAttribute('aria-label', 'Measurement for ' + option.display);
+          for (const unit of units) {
+            const preview = ingredientDisplay(option, getEffectiveMultiplier(state), unit.id);
+            select.add(new Option(`${preview.amountStr} ${preview.convertedUnitLabel}`, unit.id));
           }
+          select.value = display.displayUnit;
+          if (focusedToken === token) restoreFocus = select;
+          select.addEventListener('change', () => {
+            for (const member of entry.memberTokens || [token]) state.unitSelections[member] = select.value;
+            onUnitChange();
+          });
 
-          if (
-            display &&
-            display.baseAmount !== null &&
-            display.baseUnit &&
-            display.displayUnit &&
-            display.displayUnit !== display.baseUnit
-          ) {
-            const factorConversion = convertUnitAmount(1, display.baseUnit, display.displayUnit);
-            const factor = factorConversion ? factorConversion.amount : display.conversionFactor;
-            const factorStr = Number.isFinite(factor)
-              ? factor
-                  .toFixed(3)
-                  .replace(/\.0+$/, '')
-                  .replace(/(\.\d*[1-9])0+$/, '$1')
-              : null;
+          picker.append(label, select);
+          measure.append(display.amountStr + ' ', picker);
+          content.append(measure, ' ');
+          textEl.textContent = display.description;
 
-            const parts = [
-              `Base: ${display.baseAmountStr} ${display.baseUnitLabel}`.trim(),
-              `Converted: ${display.amountStr} ${display.convertedUnitLabel}`.trim(),
-            ];
-
-            if (factorStr) {
-              parts.push(`1 ${display.baseUnitLabel} = ${factorStr} ${display.convertedUnitLabel}`.trim());
-            }
-
+          if (display.displayUnit !== display.baseUnit) {
             const note = document.createElement('details');
             note.className = 'conversion-note';
             const summary = document.createElement('summary');
             summary.textContent = 'Conversion details';
+            summary.setAttribute('aria-label', 'Conversion details for ' + option.display);
             const explanation = document.createElement('div');
-            explanation.textContent = parts.join(' · ');
+            explanation.textContent = `${display.baseAmountStr} ${display.baseUnitLabel} → ${display.amountStr} ${display.convertedUnitLabel}`;
             note.append(summary, explanation);
-            textEl.title = parts.join(' | ');
-            li.appendChild(note);
+            notes.push(note);
           }
+        } else {
+          textEl.textContent = entry.text;
         }
+        content.appendChild(textEl);
 
         if (entry.breakdown) {
           const breakdown = document.createElement('span');
           breakdown.className = 'ingredient-breakdown';
           breakdown.textContent = entry.breakdown;
-          li.appendChild(breakdown);
+          notes.push(breakdown);
         }
 
         const kitchenEstimate = kitchenEstimateForOption(
@@ -374,14 +352,14 @@ function renderIngredientsList(recipe, state, onUnitChange) {
           estimate.className = 'kitchen-estimate';
           estimate.textContent = kitchenEstimate.text;
           estimate.title = kitchenEstimate.title;
-          li.appendChild(estimate);
+          notes.push(estimate);
         }
 
         if (idx < line.entries.length - 1) {
           const joiner = document.createElement('span');
           joiner.className = 'ingredient-joiner';
           joiner.textContent = ' + ';
-          li.appendChild(joiner);
+          content.appendChild(joiner);
         }
       });
 
@@ -390,13 +368,18 @@ function renderIngredientsList(recipe, state, onUnitChange) {
         const altSpan = document.createElement('span');
         altSpan.className = 'ingredient-alternatives';
         altSpan.textContent = ` (or ${altText})`;
-        li.appendChild(altSpan);
+        content.appendChild(altSpan);
       }
 
-      attachCookingCheck(li, state, 'ingredient:' + JSON.stringify(line.entries.map(entry => [entry.memberTokens || [entry.token], entry.option?.ingredient_id, entry.option?.display, entry.option?.ratio, entry.option?.unit])), 'Mark ingredient complete: ' + line.text);
+      content.append(...notes);
+      const identity = line.entries.map(({ memberTokens, token, option }) => [
+        memberTokens || [token], option?.ingredient_id, option?.display, option?.ratio, option?.unit, option?.prep,
+      ]);
+      attachCookingCheck(li, state, 'ingredient:' + JSON.stringify(identity), 'Mark ingredient complete: ' + line.text);
       list.appendChild(li);
     });
   });
+  restoreFocus?.focus({ preventScroll: true });
 }
 
 function renderSteps(recipe, state) {
@@ -415,6 +398,7 @@ function renderSteps(recipe, state) {
   }
 
   const sections = groupLinesBySection(stepLines, recipe.step_sections || []);
+  let stepNumber = 0;
 
   sections.forEach((section) => {
     if (section.section) {
@@ -428,7 +412,8 @@ function renderSteps(recipe, state) {
       const li = document.createElement('li');
       li.className = 'step-item';
       li.innerHTML = `<span class="step-text">${line.text}</span>`;
-      attachCookingCheck(li, state, 'step:' + stepLines.indexOf(line), 'Mark step ' + (stepLines.indexOf(line) + 1) + ' complete');
+      stepNumber += 1;
+      attachCookingCheck(li, state, 'step:' + stepNumber, `Mark step ${stepNumber} complete`);
       steps.appendChild(li);
     });
   });
@@ -922,12 +907,11 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
 
   const cookingToggle = document.getElementById('cooking-mode-toggle');
   const cookingReset = document.getElementById('cooking-mode-reset');
-  cookingToggle?.setAttribute('aria-pressed', String(state.cookingMode));
+  cookingToggle.checked = state.cookingMode;
   if (cookingReset) cookingReset.hidden = !state.cookingMode;
-  cookingToggle?.addEventListener('click', () => {
-    state.cookingMode = !state.cookingMode;
+  cookingToggle.addEventListener('change', () => {
+    state.cookingMode = cookingToggle.checked;
     saveCookingProgress(state);
-    cookingToggle.setAttribute('aria-pressed', String(state.cookingMode));
     if (cookingReset) cookingReset.hidden = !state.cookingMode;
     renderIngredientsList(recipe, state, rerender);
     renderSteps(recipe, state);
