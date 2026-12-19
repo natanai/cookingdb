@@ -9,6 +9,7 @@ const HIDDEN_HOME_CATEGORIES = new Set(['Bread maker']);
 const RECIPE_NAVIGATION_WAIT_MS = 250;
 const RECIPE_WARM_RESOURCES = Object.freeze([
   './recipe.html',
+  './recipe-reading.css',
   './recipe.js',
   './nutrition-engine.js',
   './features/recipe-scaling.js',

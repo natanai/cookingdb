@@ -248,7 +248,8 @@ export function formatAmountForDisplay(amount, options = {}) {
   const approx = frac.num / frac.den;
   const error = Math.abs(approx - amount);
 
-  if (error <= fractionTolerance) {
+  if (amount !== 0 && Math.abs(amount) < 0.01) return String(Number(amount.toPrecision(2)));
+  if (error <= fractionTolerance && (approx !== 0 || amount === 0)) {
     return formatFraction(frac);
   }
 
@@ -457,8 +458,8 @@ export function ingredientDisplay(option, multiplier, selectedUnit, includePrep 
     };
   }
 
-  const scaled = multiplyFraction(baseFraction, multiplier);
-  const baseAmount = scaled ? scaled.num / scaled.den : null;
+  // Round only the final display, never the scaling factor supplied by the cook.
+  const baseAmount = (baseFraction.num / baseFraction.den) * multiplier;
 
   const defaultUnit = defaultDisplayUnitForOption(option, baseAmount);
   const targetUnit = selectedUnit || defaultUnit || option.unit;
@@ -482,15 +483,23 @@ export function ingredientDisplay(option, multiplier, selectedUnit, includePrep 
   const amountStr = displayAmount !== null ? formatAmountForDisplay(displayAmount) : '';
   const baseAmountStr = baseAmount !== null ? formatAmountForDisplay(baseAmount) : '';
   const formattedUnitLabel = displayUnit ? formatUnitLabel(displayUnit, displayAmount) : '';
-  const unitLabel = formattedUnitLabel ? ` ${formattedUnitLabel}` : '';
+  // Some count nouns are already part of the ingredient name, e.g. "thyme sprigs".
+  const lastWord = option.display?.trim().toLowerCase().split(/\s+/).pop();
+  const namedUnit = ['sprig', 'cube', 'clove'].includes(displayUnit) &&
+    (lastWord === displayUnit || lastWord === displayUnit + 's');
+  const unitLabel = formattedUnitLabel && !namedUnit ? ` ${formattedUnitLabel}` : '';
   const baseUnitLabel = option.unit ? formatUnitLabel(option.unit, baseAmount) : '';
   const convertedUnitLabel = displayUnit ? formatUnitLabel(displayUnit, displayAmount) : '';
-  const displayName = pluralize(option.display, displayAmount ?? 0, option.unit);
+  const displayName = namedUnit
+    ? naturalCountName(option, displayAmount > 1)
+    : pluralize(option.display, displayAmount ?? 0, option.unit);
   const prepSuffix = includePrep && option.prep ? `, ${option.prep}` : '';
-  const text = `${amountStr}${unitLabel} ${displayName}${prepSuffix}`.trim();
+  const description = displayName + prepSuffix;
+  const text = `${amountStr}${unitLabel} ${description}`.trim();
 
   return {
     text,
+    description,
     amountStr,
     baseAmountStr,
     baseUnitLabel,
@@ -642,6 +651,56 @@ export function renderIngredientLines(recipe, state) {
   });
 
   return lines.sort((a, b) => a.orderIdx - b.orderIdx);
+}
+
+// Derived shopping/cooking totals; original token lines remain the source for steps and nutrition.
+export function renderConsolidatedIngredientLines(recipe, state) {
+  const lines = renderIngredientLines(recipe, state);
+  const groups = new Map();
+  const result = [];
+  for (const line of lines) {
+    const entry = line.entries.length === 1 ? line.entries[0] : null;
+    const option = entry?.option;
+    const fraction = parseRatio(option?.ratio);
+    const definition = unitDefinition(option?.unit);
+    // Preserve explicit line groups, choices, alternatives and distinct preparations.
+    if (!entry || !option?.ingredient_id || !fraction || !definition ||
+        recipe.ingredients[entry.token]?.isChoice || recipe.choices?.[entry.token] || line.alternatives?.length ||
+        recipe.ingredients[entry.token]?.line_group || option.line_group) {
+      result.push(line);
+      continue;
+    }
+    const key = JSON.stringify([entry.section, option.ingredient_id, option.display, option.prep || '', definition.group]);
+    let group = groups.get(key);
+    if (!group) {
+      group = { line, members: [entry], amount: fraction.num / fraction.den };
+      groups.set(key, group);
+      result.push(group);
+    } else {
+      const converted = convertUnitAmount(fraction.num / fraction.den, option.unit, group.members[0].option.unit);
+      if (!converted || !Number.isFinite(converted.amount)) { result.push(line); continue; }
+      group.amount += converted.amount;
+      group.members.push(entry);
+    }
+  }
+  return result.map(item => {
+    if (!item.members) return item;
+    if (item.members.length === 1) return item.line;
+    const first = item.members[0];
+    const option = { ...first.option, ratio: String(item.amount) };
+    const multiplier = getEffectiveMultiplier(state);
+    const display = ingredientDisplay(option, multiplier, state.unitSelections?.[first.token], true);
+    const parts = item.members.map(member => ingredientDisplay(member.option, multiplier, display.displayUnit).amountStr);
+    const asNumber = value => {
+      const { num, den } = parseRatio(value);
+      return num / den;
+    };
+    const displayedSum = parts.reduce((sum, part) => sum + asNumber(part), 0);
+    const relation = Math.abs(displayedSum - asNumber(display.amountStr)) < 1e-9 ? '=' : '≈';
+    const breakdown = `${parts.join(' + ')} ${relation} ${display.amountStr} ${display.convertedUnitLabel}`.trim();
+    const entry = { ...first, option, display, text: display.text, memberTokens: item.members.map(member => member.token), breakdown };
+    return { ...item.line, entries: [entry], text: display.text + ' (' + breakdown + ')' };
+  });
 }
 
 export function renderStepLines(recipe, state) {

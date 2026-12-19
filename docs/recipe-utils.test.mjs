@@ -5,6 +5,7 @@ import {
   formatUnitLabel,
   formatStepText,
   renderIngredientLines,
+  renderConsolidatedIngredientLines,
   ingredientDisplay,
   kitchenEstimateForOption,
   scaleMultiplierForAvailableAmount,
@@ -14,6 +15,10 @@ import {
 import { computeBatchTotals } from './nutrition-engine.js';
 
 function runTests() {
+  const thyme = { ratio: '6', display: 'thyme sprigs', unit: 'sprig' };
+  assert.equal(ingredientDisplay(thyme, 1).text, '6 thyme sprigs');
+  assert.equal(ingredientDisplay(thyme, 1 / 6).text, '1 thyme sprig');
+
   const fracFriendly = formatAmountForDisplay(1.5);
   assert.equal(fracFriendly, '1 1/2', 'should keep simple cooking fractions');
 
@@ -329,4 +334,42 @@ function runTests() {
   return 'All tests passed';
 }
 
+function testConsolidatedAmounts() {
+  const option = (ratio, unit, prep = '') => ({ ingredient_id: 'butter', display: 'butter', ratio, unit, prep });
+  const recipe = {
+    token_order: ['a', 'b', 'c', 'd'],
+    ingredients: {
+      a: { options: [option('2', 'tbsp')] },
+      b: { options: [option('9', 'tsp')] },
+      c: { options: [option('1', 'tbsp', 'melted')] },
+      d: { section: 'Sauce', options: [option('1', 'tbsp')] },
+    },
+    choices: {},
+    steps: [{ text: 'Add {{a}}.' }, { text: 'Add {{b}}.' }],
+  };
+  const state = { multiplier: 1, panMultiplier: 1, restrictions: {}, selectedOptions: {}, unitSelections: { a: 'tbsp', b: 'tbsp' } };
+  const lines = renderConsolidatedIngredientLines(recipe, state);
+  assert.equal(lines.length, 3);
+  const total = lines[0].entries[0];
+  assert.equal(total.display.displayAmount, 5);
+  assert.deepEqual(total.memberTokens, ['a', 'b']);
+  assert.equal(total.breakdown, '2 + 3 = 5 tablespoons');
+  assert.equal(lines[2].section, 'Sauce');
+  assert.equal(renderIngredientLines(recipe, state).length, 4);
+  assert.match(renderStepLines(recipe, state)[0].text, /2 tablespoons/);
+  assert.match(renderStepLines(recipe, state)[1].text, /3 tablespoons/);
+
+  state.multiplier = scaleMultiplierForAvailableAmount(1, total.display.displayAmount, 4);
+  assert.equal(state.multiplier, 0.8);
+  const scaled = renderConsolidatedIngredientLines(recipe, state)[0].entries[0];
+  assert.equal(scaled.text, '4 tablespoons butter');
+  assert.equal(scaled.breakdown, '1.6 + 2.4 = 4 tablespoons');
+  assert.match(renderStepLines(recipe, state)[1].text, /2.4 tablespoons/);
+  assert.equal(formatAmountForDisplay(0.0025), '0.0025');
+  state.multiplier = 1;
+  state.unitSelections.a = 'l';
+  assert.match(renderConsolidatedIngredientLines(recipe, state)[0].entries[0].breakdown, /≈/);
+}
+
+testConsolidatedAmounts();
 console.log(runTests());

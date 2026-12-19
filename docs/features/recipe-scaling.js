@@ -1,4 +1,4 @@
-import { renderIngredientLines, ingredientDisplay, kitchenEstimateForOption, normalizeUnit, scaleMultiplierForAvailableAmount, unitOptionsFor } from '../recipe-utils.js';
+import { renderConsolidatedIngredientLines, ingredientDisplay, kitchenEstimateForOption, normalizeUnit, scaleMultiplierForAvailableAmount, unitOptionsFor } from '../recipe-utils.js';
 
 function panArea(pan) {
   if (!pan) return null;
@@ -70,14 +70,16 @@ export function setupAvailableIngredientScaling(recipe, state, multiplierInput, 
 
   const optionIdentity = (entry) =>
     [
-      entry?.token || '',
+      JSON.stringify(entry?.memberTokens || [entry?.token]),
+      entry?.option?.ratio || '',
+      entry?.option?.unit || '',
       entry?.option?.ingredient_id || '',
       entry?.option?.option || '',
       entry?.option?.display || '',
     ].join('::');
 
   const availableEntries = () =>
-    renderIngredientLines(recipe, { ...state, recipe })
+    renderConsolidatedIngredientLines(recipe, { ...state, recipe })
       .filter((line) => Array.isArray(line.entries) && line.entries.length === 1)
       .map((line) => line.entries[0])
       .filter((entry) => entry?.token && entry?.option?.ratio);
