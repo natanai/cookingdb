@@ -1,12 +1,11 @@
-# Consolidation release readiness
+# Release readiness
 
-Production remains `main`. Candidate: `refactor/unified-cooking-app`, PR #214.
-The PR's latest commit checks are authoritative; an earlier passing run does not
-approve a later revision. The owner has authorized merging a fully green candidate
-so the production deployment can serve as the physical-phone acceptance environment.
+Production follows `main`. Use the checks for the latest PR commit and complete
+the applicable technical review before merge. The owner can only test on the
+live site. Never hold a merge for owner testing or branch-preview acceptance.
 Do not run **Publish pending recipes** until the Worker gate below is complete.
 
-## Evidence included in the candidate
+## Evidence from the consolidation in PR #214
 
 - Canonical validation, strict CSV parsing, built-data semantic baseline, shared
   unit semantics, build/report parity, and publishing safety checks.
@@ -31,19 +30,16 @@ WebKit validation. See the latest PR checks for the combined candidate outcome.
 
 ## Post-merge acceptance and publishing gates
 
-1. **Production Worker prerequisite.** On 2026-09-29, GET
+1. **Production Worker prerequisite.** On 2026-12-19, GET
    `https://cookingdb-inbox.natanai.workers.dev/health` returned a healthy database
    but did not advertise `acknowledge-published-v1`. Before enabling the revised
    publisher, deploy `cloudflare/worker.js` with existing DB binding and secrets.
    Check health again for `db.ok: true` and the capability. The script is already
-   prepared in this branch; no database wipe or schema migration is required.
+   available on `main`. No database wipe or schema migration is required.
    This blocks the revised recipe-publishing workflow, not the ordinary Pages
    deployment of the cookbook application.
-2. **Owner live-phone acceptance.** A persistent built branch-preview host is not
-   configured, and source-only GitHub proxies omit generated Add Recipe assets.
-   The owner therefore authorized a green merge to `main` as the acceptance path.
-   The pre-merge production commit `4106cf33ca008d4cf938abb98b03fb3a8a06006f`
-   remains the known fallback if live testing finds a material regression.
+2. **Owner testing.** Follow the live acceptance path below. Identify the last
+   successful production deployment before each release as its rollback point.
 3. **Real publishing round trip.** Verify staging/production infrastructure after
    the Worker update: retain the exported row version, import/validate/build, deploy
    the exact commit, then acknowledge only that version. Never test destructive
@@ -51,11 +47,13 @@ WebKit validation. See the latest PR checks for the combined candidate outcome.
 
 ## Live acceptance path
 
-After the green PR is merged, wait for the GitHub Pages workflow for the exact merge
-commit to finish successfully. Then test the live site on the owner's physical phone.
-Existing production drafts and settings remain on the same origin.
+After merge, verify that the GitHub Pages workflow for the exact merge commit
+succeeded. Share the live URL and a short, focused test with the owner. Report
+deployment and owner feedback separately. Existing production drafts and settings
+remain on the same origin.
 
-Check the following with one representative recipe:
+Use the relevant checks below for the changed features. For a broad release,
+walk through the full list on the live site.
 
 1. Open Cookbook, search, and open a recipe repeatedly on a good and poor connection.
    Watch for blank flashes, moving text, or a click that never completes.

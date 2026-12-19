@@ -115,14 +115,12 @@ The importer resolves known ingredient aliases against the ingredient catalog an
 
 The live browser authoring/admin workflow requires the Cloudflare Worker to allow the Pages origin through CORS, including `OPTIONS` preflight requests.
 
-The candidate requires a Worker advertising `acknowledge-published-v1`; see
-[`cloudflare/README.md`](cloudflare/README.md). Deploy that Worker before enabling the
-new publisher. A read-only check on 2026-09-29 found the live database healthy but the
-capability absent, so the Worker upgrade remains a release prerequisite.
+Run the required automated checks and browser review before merging. The owner
+tests on the live site once GitHub Pages has successfully deployed the merge
+commit. No owner preview or testing is required before merge. See the
+[release checklist](docs/release-readiness.md#live-acceptance-path).
 
-The consolidation branch also runs the production Worker handlers against isolated
-SQLite in authoring browser tests, checks keyboard/reduced-motion/storage-failure
-behavior, and compares CSS rendering with the pre-consolidation fixture. These are
-local/CI checks, not proof of a deployed Cloudflare integration. Because no persistent
-built branch preview exists, the owner authorized live phone acceptance after a fully
-green merge; see [`docs/release-readiness.md`](docs/release-readiness.md).
+**Publish pending recipes** separately requires a healthy Worker advertising
+`acknowledge-published-v1`. The browser tests use isolated SQLite, so verify the
+[deployed Worker](cloudflare/README.md#updating-the-worker) before publishing
+inbox recipes. This requirement does not block ordinary Pages deployments.

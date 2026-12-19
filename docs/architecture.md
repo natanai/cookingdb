@@ -200,7 +200,7 @@ The integration branch proceeds in this order:
 8. Flatten current CSS while preserving computed behavior.
 9. Add built-site browser smoke tests, including mobile/WebKit coverage.
 10. Run data parity, performance, visual-stability, accessibility, and publishing round-trip gates.
-11. Owner acceptance on a branch preview.
+11. Merge after the technical checks pass, verify GitHub Pages deployed the merge commit, then have the owner test on the live site.
 
 ## Non-goals during consolidation
 
@@ -226,9 +226,8 @@ The integration branch is ready only when all of the following are true:
 - hidden stateful UI has a real reveal path; unavailable or retired systems are absent rather than merely concealed
 - pending recipes remain in the inbox/review boundary until they are published; public cookbook features consume generated published data only
 - `README.md` and this document describe the actual deployed architecture
-- the owner has tested the preview and accepted the branch
 
-Until those gates are satisfied, the branch remains a draft and `main` remains the production fallback.
+Keep the PR in draft while technical checks are outstanding. Owner testing happens only after merge and successful deployment to GitHub Pages. A branch preview and owner acceptance are never prerequisites for merging. See [the live acceptance path](release-readiness.md#live-acceptance-path).
 
 ### Backend and accessibility evidence
 
@@ -241,8 +240,8 @@ still require a staged/live capability check. Tests never write to the live inbo
 
 Keyboard tests cover ingredient suggestion selection/dismissal and review focus
 transfer/return. Compact authoring inputs are checked for 16px minimum text, no
-horizontal overflow, and reduced-motion review scrolling. These checks supplement,
-but do not replace, acceptance on a physical phone.
+horizontal overflow, and reduced-motion review scrolling. The owner tests on a
+physical phone after deployment.
 
 ### Navigation comparison evidence
 

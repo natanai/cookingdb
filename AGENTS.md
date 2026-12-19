@@ -67,7 +67,13 @@ Before each commit:
 - confirm the change belongs to the current task;
 - avoid temporary scripts/workflows unless they are removed in the same bounded work cycle;
 - do not commit generated noise unrelated to the task;
-- keep the PR draft until the documented merge gate is satisfied.
+- keep the PR in draft until the applicable technical checks pass on its current head.
+
+### Owner testing happens on the live site
+
+The owner can only test changes after they are merged to `main` and deployed to GitHub Pages. Do not require a branch preview, owner testing, or owner acceptance before merge. Keep automated checks and agent browser review before merge.
+
+After an authorized merge, verify the Pages deployment for the exact merge commit. Once it succeeds, share the live URL and a short test for the changed behavior. If deployment fails or is still running, report the run and its status. Follow [the release checklist](docs/release-readiness.md) for live testing and the separate inbox publishing requirements.
 
 ## 8. User-visible progress discipline
 
