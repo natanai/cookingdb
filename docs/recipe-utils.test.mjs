@@ -345,7 +345,7 @@ console.log(runTests());
   assert.equal(lines.length,2);
   assert.equal(lines[0].entries[0].display.displayAmount,5);
   assert.deepEqual(lines[0].entries[0].memberTokens,['a','b']);
-  assert.match(lines[0].entries[0].breakdown,/2 \\+ 3 = 5/);
+  assert.equal(lines[0].entries[0].breakdown,'2 + 3 = 5 tablespoons');
   assert.equal(scaleMultiplierForAvailableAmount(1,5,4),0.8);
   assert.equal(renderIngredientLines(recipe,state).length,3);
   assert.match(renderStepLines(recipe,state)[0].text,/2 tablespoons/);
