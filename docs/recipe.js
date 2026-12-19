@@ -1,3 +1,4 @@
+import { readStoredText, writeStoredText } from './browser-storage.js';
 import { setupAvailableIngredientScaling, setupPanControls } from './features/recipe-scaling.js';
 import { siteBehavior } from './site-behavior.js';
 import {
@@ -209,6 +210,19 @@ function buildChoiceControls(recipe, state, onChange) {
   return { hasSwapAdjustments: renderedGroups > 0, swapGroupCount: renderedGroups };
 }
 
+function loadCookingProgress(key) {
+  try {
+    const saved = JSON.parse(readStoredText(key) || '{}');
+    return { mode: saved.mode === true, done: new Set(Array.isArray(saved.done) ? saved.done.filter(value => typeof value === 'string') : []) };
+  } catch {
+    return { mode: false, done: new Set() };
+  }
+}
+
+function saveCookingProgress(state) {
+  writeStoredText(state.cookingStorageKey, JSON.stringify({ mode: state.cookingMode, done: [...state.cookingDone] }));
+}
+
 function attachCookingCheck(li, state, key, label) {
   if (!state.cookingMode) return;
   const button = document.createElement('button');
@@ -224,6 +238,7 @@ function attachCookingCheck(li, state, key, label) {
   button.addEventListener('click', () => {
     if (state.cookingDone.has(key)) state.cookingDone.delete(key);
     else state.cookingDone.add(key);
+    saveCookingProgress(state);
     update();
   });
   li.prepend(button);
@@ -572,6 +587,8 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     recipeDataWarning.hidden = dataWarnings.length === 0;
   }
 
+  const cookingStorageKey = 'cookingdb:cooking:v1:' + encodeURIComponent(getRecipeIdFromQuery() || '');
+  const savedCooking = loadCookingProgress(cookingStorageKey);
   const state = {
     multiplier: Number(recipe.default_base) || 1,
     panMultiplier: 1,
@@ -579,8 +596,9 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     selectedOptions: {},
     unitSelections: {},
     availableScale: null,
-    cookingMode: false,
-    cookingDone: new Set(),
+    cookingStorageKey,
+    cookingMode: savedCooking.mode,
+    cookingDone: savedCooking.done,
     recipeIndex: recipe.recipeIndex || null,
     ingredientPortions,
     ingredientUnitFactors,
@@ -904,8 +922,11 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
 
   const cookingToggle = document.getElementById('cooking-mode-toggle');
   const cookingReset = document.getElementById('cooking-mode-reset');
+  cookingToggle?.setAttribute('aria-pressed', String(state.cookingMode));
+  if (cookingReset) cookingReset.hidden = !state.cookingMode;
   cookingToggle?.addEventListener('click', () => {
     state.cookingMode = !state.cookingMode;
+    saveCookingProgress(state);
     cookingToggle.setAttribute('aria-pressed', String(state.cookingMode));
     if (cookingReset) cookingReset.hidden = !state.cookingMode;
     renderIngredientsList(recipe, state, rerender);
@@ -913,6 +934,7 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   });
   cookingReset?.addEventListener('click', () => {
     state.cookingDone.clear();
+    saveCookingProgress(state);
     renderIngredientsList(recipe, state, rerender);
     renderSteps(recipe, state);
   });
