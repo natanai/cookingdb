@@ -5367,3 +5367,11 @@ body.add-page .review-panel .preview-shell {
   font-size: 0.8rem;
 }
 .page-recipe #ingredients-list .conversion-note summary { cursor: pointer; }
+
+.page-recipe .cooking-mode-controls { display:flex; justify-content:flex-end; gap:0.75rem; margin:0.25rem 0; }
+.page-recipe .cooking-mode-controls button, .page-recipe .cooking-check { font:inherit; color:var(--muted); background:transparent; border:0; cursor:pointer; }
+.page-recipe .cooking-mode-controls button { font-size:0.85rem; padding:0.4rem; }
+.page-recipe #cooking-mode-toggle[aria-pressed="true"] { color:var(--accent); text-decoration:underline; }
+.page-recipe .cooking-check { flex:none; min-width:32px; min-height:32px; padding:0; }
+.page-recipe .cooking-complete { text-decoration:line-through; color:var(--muted); }
+@media print { .cooking-mode-controls, .cooking-check { display:none !important; } }
