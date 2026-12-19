@@ -644,6 +644,51 @@ export function renderIngredientLines(recipe, state) {
   return lines.sort((a, b) => a.orderIdx - b.orderIdx);
 }
 
+
+// Derived shopping/cooking totals; original token lines remain the source for steps and nutrition.
+export function renderConsolidatedIngredientLines(recipe, state) {
+  const lines = renderIngredientLines(recipe, state);
+  const groups = new Map();
+  const result = [];
+  for (const line of lines) {
+    const entry = line.entries.length === 1 ? line.entries[0] : null;
+    const option = entry?.option;
+    const fraction = parseRatio(option?.ratio);
+    const definition = unitDefinition(option?.unit);
+    // Preserve explicit line groups, choices, alternatives and distinct preparations.
+    if (!entry || !option?.ingredient_id || !fraction || !definition ||
+        recipe.ingredients[entry.token]?.isChoice || line.alternatives?.length ||
+        recipe.ingredients[entry.token]?.line_group || option.line_group) {
+      result.push(line);
+      continue;
+    }
+    const key = JSON.stringify([option.ingredient_id, option.display, option.prep || '', definition.group]);
+    let group = groups.get(key);
+    if (!group) {
+      group = { line, members: [entry], amount: fraction.num / fraction.den };
+      groups.set(key, group);
+      result.push(group);
+    } else {
+      const converted = convertUnitAmount(fraction.num / fraction.den, option.unit, group.members[0].option.unit);
+      if (!converted || !Number.isFinite(converted.amount)) { result.push(line); continue; }
+      group.amount += converted.amount;
+      group.members.push(entry);
+    }
+  }
+  return result.map(item => {
+    if (!item.members) return item;
+    if (item.members.length === 1) return item.line;
+    const first = item.members[0];
+    const option = { ...first.option, ratio: String(item.amount) };
+    const multiplier = getEffectiveMultiplier(state);
+    const display = ingredientDisplay(option, multiplier, state.unitSelections?.[first.token], true);
+    const parts = item.members.map(member => ingredientDisplay(member.option, multiplier, display.displayUnit, true).amountStr);
+    const breakdown = parts.join(' + ') + ' = ' + display.amountStr + (display.convertedUnitLabel ? ' ' + display.convertedUnitLabel : '');
+    const entry = { ...first, option, display, text: display.text, memberTokens: item.members.map(member => member.token), breakdown };
+    return { ...item.line, entries: [entry], text: display.text + ' (' + breakdown + ')' };
+  });
+}
+
 export function renderStepLines(recipe, state) {
   const steps = normalizeSteps(recipe);
   return steps.map((step) => ({ section: step.section || null, text: formatStepText(step.text, recipe, state) }));
