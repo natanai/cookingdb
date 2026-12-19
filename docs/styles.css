@@ -5343,3 +5343,27 @@ body.add-page .review-panel .preview-shell {
 .page-recipe.recipe-is-loading .recipe-page-shell {
   visibility: hidden;
 }
+
+/* Recipe reading: native measurement controls remain part of the sentence. */
+.page-recipe #ingredients-list .unit-inline {
+  appearance: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  padding: 0.15em 0;
+  margin: 0 0.15em;
+  width: auto;
+  max-width: 100%;
+}
+.page-recipe #ingredients-list .conversion-note {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0.15rem 0;
+  font-size: 0.8rem;
+}
+.page-recipe #ingredients-list .conversion-note summary { cursor: pointer; }
