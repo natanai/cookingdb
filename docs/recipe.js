@@ -208,6 +208,27 @@ function buildChoiceControls(recipe, state, onChange) {
   return { hasSwapAdjustments: renderedGroups > 0, swapGroupCount: renderedGroups };
 }
 
+function attachCookingCheck(li, state, key, label) {
+  if (!state.cookingMode) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'cooking-check';
+  const update = () => {
+    const done = state.cookingDone.has(key);
+    li.classList.toggle('cooking-complete', done);
+    button.textContent = done ? '✓' : '○';
+    button.setAttribute('aria-pressed', String(done));
+    button.setAttribute('aria-label', label);
+  };
+  button.addEventListener('click', () => {
+    if (state.cookingDone.has(key)) state.cookingDone.delete(key);
+    else state.cookingDone.add(key);
+    update();
+  });
+  li.prepend(button);
+  update();
+}
+
 function renderIngredientsList(recipe, state, onUnitChange) {
   const list = document.getElementById('ingredients-list');
   if (!list) return;
@@ -349,6 +370,7 @@ function renderIngredientsList(recipe, state, onUnitChange) {
         li.appendChild(altSpan);
       }
 
+      attachCookingCheck(li, state, 'ingredient:' + JSON.stringify(line.entries.map(entry => [entry.token, entry.option?.ingredient_id, entry.option?.display, entry.option?.ratio, entry.option?.unit])), 'Mark ingredient complete: ' + line.text);
       list.appendChild(li);
     });
   });
@@ -383,6 +405,7 @@ function renderSteps(recipe, state) {
       const li = document.createElement('li');
       li.className = 'step-item';
       li.innerHTML = `<span class="step-text">${line.text}</span>`;
+      attachCookingCheck(li, state, 'step:' + stepLines.indexOf(line), 'Mark step ' + (stepLines.indexOf(line) + 1) + ' complete');
       steps.appendChild(li);
     });
   });
@@ -548,6 +571,8 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     selectedOptions: {},
     unitSelections: {},
     availableScale: null,
+    cookingMode: false,
+    cookingDone: new Set(),
     recipeIndex: recipe.recipeIndex || null,
     ingredientPortions,
     ingredientUnitFactors,
@@ -868,6 +893,21 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     updateNutritionEstimate();
     refreshAvailableScaling();
   };
+
+  const cookingToggle = document.getElementById('cooking-mode-toggle');
+  const cookingReset = document.getElementById('cooking-mode-reset');
+  cookingToggle?.addEventListener('click', () => {
+    state.cookingMode = !state.cookingMode;
+    cookingToggle.setAttribute('aria-pressed', String(state.cookingMode));
+    if (cookingReset) cookingReset.hidden = !state.cookingMode;
+    renderIngredientsList(recipe, state, rerender);
+    renderSteps(recipe, state);
+  });
+  cookingReset?.addEventListener('click', () => {
+    state.cookingDone.clear();
+    renderIngredientsList(recipe, state, rerender);
+    renderSteps(recipe, state);
+  });
 
   const syncSelections = () => {
     const choices = recipe?.choices && typeof recipe.choices === 'object' ? recipe.choices : {};
