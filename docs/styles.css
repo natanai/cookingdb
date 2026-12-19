@@ -5375,3 +5375,5 @@ body.add-page .review-panel .preview-shell {
 .page-recipe .cooking-check { flex:none; min-width:32px; min-height:32px; padding:0; }
 .page-recipe .cooking-complete { text-decoration:line-through; color:var(--muted); }
 @media print { .cooking-mode-controls, .cooking-check { display:none !important; } }
+
+.page-recipe #ingredients-list .ingredient-breakdown { flex-basis:100%; color:var(--muted); font-size:0.85rem; }
