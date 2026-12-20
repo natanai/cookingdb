@@ -34,7 +34,11 @@ for(const url of pages){
       await openDetails(page,'Batch & pan size');
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-    await expect(page.locator('h1').first()).toHaveCSS('font-family', /Georgia|Times New Roman/);
+    await expect(page.locator('body')).toHaveCSS('font-family', /^"?Palatino"?,/);
+    await expect(page.locator('h1').first()).toHaveCSS('font-family', /^"?Palatino"?,/);
+    if (url === 'index.html') {
+      await expect(page.getByRole('searchbox')).toHaveCSS('font-family', /^"?Trebuchet MS"?,/);
+    }
     await replaceCSS(page,beforeCSS);
     const screenshot=await page.screenshot({path:testInfo.outputPath('before-css.png'),animations:'disabled',caret:'hide'});
     const before=await snapshot(page);
