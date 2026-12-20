@@ -382,8 +382,8 @@ export function computeBatchTotals(recipe, state) {
     const nutritionVariants = Array.isArray(option.nutrition) ? option.nutrition : (option.nutrition ? [option.nutrition] : []);
     const unitFactors = state?.ingredientUnitFactors || null;
     const ingredientPortions = state?.ingredientPortions || null;
-    const selectedUnit = state?.unitSelections?.[token] || option.unit;
-    const normalizedUnit = normalizeUnit(selectedUnit);
+    // The ratio is always in the recipe unit, even when the reader displays a conversion.
+    const normalizedUnit = normalizeUnit(option.unit);
 
     totals.coverage.total += 1;
 
@@ -485,7 +485,7 @@ export function computeBatchTotals(recipe, state) {
       });
       totals.missing_details.push({
         ingredient_id: option.ingredient_id,
-        unit: normalizedUnit || selectedUnit,
+        unit: normalizedUnit || option.unit,
         reason: normalizedUnit === 'recipe'
           ? 'recipe-reference-needed'
           : (nutritionVariants.length === 0 ? 'missing-nutrition-row'
@@ -498,7 +498,7 @@ export function computeBatchTotals(recipe, state) {
       totals.missing = true;
       totals.missing_details.push({
         ingredient_id: option.ingredient_id,
-        unit: normalizedUnit || selectedUnit,
+        unit: normalizedUnit || option.unit,
         reason: 'non-numeric-fields',
       });
       return;
