@@ -74,7 +74,7 @@ input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea {
 textarea { width: 100%; resize: vertical; display: block; }
 input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; accent-color: var(--accent); vertical-align: middle; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
-:focus-visible, .diet-badge:focus-within, .search-field:focus-within {
+:focus-visible, .diet-badge:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -121,7 +121,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 }
 .control-note, .empty-state, .draft-status, .remember-row, .muted, .ingredients-note { color: var(--muted); }
 .remember-row, .inline-check, .filters label, .category-check, .choice-toggle, .conditional-toggle,
-.choice-default, .planner-dietary-pill, .family-settings-panel label {
+.choice-default, .planner-dietary-pill, .site-nav-settings-menu label {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
@@ -147,7 +147,7 @@ summary::marker { color: var(--accent); }
 summary:hover { text-decoration: underline; text-underline-offset: .16em; }
 .ruled, .planner-secondary, .admin-tools { border-top: 1px solid var(--border); }
 .ruled[open], .admin-tools[open] { padding-bottom: .75rem; }
-.site-nav-admin-menu, .family-settings-panel, .category-popover, .ingredient-autocomplete-menu {
+.site-nav-settings-menu, .category-popover, .ingredient-autocomplete-menu {
   position: absolute;
   z-index: 10;
   top: calc(100% + 2px);
@@ -180,7 +180,7 @@ summary:hover { text-decoration: underline; text-underline-offset: .16em; }
   text-decoration: none;
 }
 .site-nav-item:hover, .site-nav-item:focus-visible { color: var(--text); background: var(--hover); }
-.site-nav-item.is-current, .site-nav-admin.is-current > summary { color: var(--text); border-color: var(--accent); }
+.site-nav-item.is-current, .site-nav-settings.is-current > summary { color: var(--text); border-color: var(--accent); }
 .site-nav-item--emphasis { color: var(--accent); }
 .site-nav-item--icon-only-wide .site-nav-label { display: none; }
 .site-nav-icon {
@@ -193,41 +193,42 @@ summary:hover { text-decoration: underline; text-underline-offset: .16em; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.site-nav-admin, .family-settings, .category-menu, .ingredient-autocomplete { position: relative; }
-.site-nav-admin-menu { min-width: 9rem; z-index: 30; }
-.site-nav-admin-menu a { display: block; padding: .4rem; }
-.site-nav-admin > summary, .family-settings > summary, .category-menu > summary,
+.site-nav-settings, .category-menu, .ingredient-autocomplete { position: relative; }
+.site-nav-settings-menu {
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--gutter));
+  z-index: 30;
+}
+.site-nav-settings-menu :is(label, a) {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding-inline: .4rem;
+}
+.site-nav-settings > summary, .category-menu > summary,
 .step-variation-details > summary, .planner-selected-summary { list-style: none; }
-:is(.site-nav-admin, .family-settings, .category-menu, .step-variation-details, .planner-selected-details) > summary::-webkit-details-marker { display: none; }
+:is(.site-nav-settings, .category-menu, .step-variation-details, .planner-selected-details) > summary::-webkit-details-marker { display: none; }
 @media (max-width: 680px) {
   .site-nav-label[data-compact-hidden='true'] { display: none; }
   .site-nav-item { padding: 0; }
 }
 
 /* Search, filters, and the recipe index. */
-.search-row, .search-field, .filters, .title-line, .ingredients-heading-row, .ingredient-heading-actions,
+.filters, .title-line, .ingredients-heading-row, .ingredient-heading-actions,
 .batch-compact, .review-toolbar, .personal-recipe-header, .pending-toolbar, .planner-section-heading {
   display: flex;
   align-items: center;
   gap: .625rem;
 }
-.search-field {
-  flex: 1;
-  padding-inline: .55rem;
-  background: var(--field);
-  border: 1px solid var(--rule);
-}
-.search-field input[type=search] {
+input.search-field {
+  display: block;
   width: 100%;
-  min-height: 40px;
-  padding-inline: 0;
-  outline: none;
-  background: transparent;
-  border: 0;
+  min-height: 42px;
+  padding-inline: .55rem;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.family-settings > summary { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; }
-.family-settings > summary::before { content: "⚙"; font-size: 1rem; }
-.family-settings-panel { width: 14rem; font: .9375rem var(--sans); }
+.search-field::-webkit-search-decoration { -webkit-appearance: none; }
 .index-heading { position: relative; margin-block: .35rem; }
 .index-heading h1 { position: absolute; top: .38rem; left: 0; }
 .refine-panel > summary { margin-left: auto; width: fit-content; max-width: calc(100% - 6rem); }

@@ -1,3 +1,5 @@
+import { STORAGE_KEYS, readStoredText, writeStoredText } from './browser-storage.js';
+
 const PAGE_CLASSES = {
   'page-home': 'home',
   'page-recipe': 'recipe',
@@ -103,19 +105,30 @@ function renderNavigation() {
     nav.appendChild(link);
   });
 
-  const admin = document.createElement('details');
-  admin.className = 'site-nav-admin';
-  if (page === 'admin') admin.classList.add('is-current');
+  const settings = document.createElement('details');
+  settings.className = 'site-nav-settings';
+  if (page === 'admin') settings.classList.add('is-current');
 
   const summary = document.createElement('summary');
-  summary.className = 'site-nav-item site-nav-admin-toggle';
-  summary.setAttribute('aria-label', 'Admin');
-  summary.title = 'Admin';
+  summary.className = 'site-nav-item site-nav-settings-toggle';
+  summary.setAttribute('aria-label', 'Cookbook settings');
+  summary.title = 'Cookbook settings';
   summary.appendChild(createNavIcon('gear'));
-  admin.appendChild(summary);
+  settings.appendChild(summary);
 
   const menu = document.createElement('div');
-  menu.className = 'site-nav-admin-menu';
+  menu.className = 'site-nav-settings-menu';
+
+  const label = document.createElement('label');
+  const haptics = document.createElement('input');
+  haptics.type = 'checkbox';
+  haptics.id = 'ruffle-haptics';
+  haptics.checked = siteBehavior.ruffleHapticsEnabled;
+  haptics.addEventListener('change', () => {
+    writeStoredText(STORAGE_KEYS.haptics, String(haptics.checked));
+  });
+  label.append(haptics, 'Ruffle scroll haptics');
+  menu.appendChild(label);
 
   const inbox = document.createElement('a');
   inbox.id = 'admin-inbox-link';
@@ -124,8 +137,20 @@ function renderNavigation() {
   if (page === 'admin') inbox.setAttribute('aria-current', 'page');
   menu.appendChild(inbox);
 
-  admin.appendChild(menu);
-  nav.appendChild(admin);
+  settings.appendChild(menu);
+  nav.appendChild(settings);
+
+  function closeOutside(event) {
+    if (settings.open && !settings.contains(event.target)) settings.open = false;
+  }
+  document.addEventListener('click', closeOutside);
+  document.addEventListener('focusin', closeOutside);
+  settings.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && settings.open) {
+      settings.open = false;
+      summary.focus();
+    }
+  });
 }
 
 function writeViewportState() {
@@ -266,6 +291,11 @@ function init() {
 }
 
 export const siteBehavior = {
+  get ruffleHapticsEnabled() {
+    const stored = readStoredText(STORAGE_KEYS.haptics);
+    return stored === null || stored === 'true';
+  },
+
   get state() {
     return viewportSnapshot();
   },

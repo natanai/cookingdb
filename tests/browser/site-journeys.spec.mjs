@@ -14,7 +14,11 @@ function collectPageErrors(page) {
 
 async function expectPageShell(page, pageName) {
   await expect(page.locator(`body[data-site-page="${pageName}"]`)).toBeVisible();
-  await expect(page.locator('[data-site-nav]')).toBeVisible();
+  const nav = page.getByRole('navigation', { name: 'Primary' });
+  await expect(nav).toBeVisible();
+  await expect(nav.locator('summary[aria-label="Cookbook settings"] svg')).toHaveCount(1);
+  await expect(page.locator('[aria-label="Cookbook settings"]')).toHaveCount(1);
+  await expect(page.locator('#ruffle-haptics')).toHaveCount(1);
 }
 
 test.describe('six-page browser smoke journeys', () => {
@@ -29,10 +33,42 @@ test.describe('six-page browser smoke journeys', () => {
     await expect(page.getByRole('button', { name: 'Pull inbox' })).toHaveCount(0);
     await expect(page.locator('#pull-inbox')).toHaveCount(0);
 
-    await userClick(page.getByRole('group').locator('summary[aria-label="Admin"]'), 'Admin gear');
-    await expect(page.getByRole('link', { name: 'Recipe inbox', exact: true })).toBeVisible();
+    const gear = page.locator('summary[aria-label="Cookbook settings"]');
+    const haptics = page.getByRole('checkbox', { name: 'Ruffle scroll haptics' });
+    const inbox = page.getByRole('link', { name: 'Recipe inbox', exact: true });
+    await userClick(gear, 'Cookbook settings');
+    await expect(inbox).toBeVisible();
+    await expect(haptics).toBeChecked();
+    await userClick(haptics, 'Ruffle scroll haptics');
+    await expect(haptics).not.toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(inbox).toBeHidden();
+    await expect(gear).toBeFocused();
+
+    await page.reload();
+    await userClick(gear, 'Cookbook settings');
+    await expect(haptics).not.toBeChecked();
+    await expect(inbox).toHaveAttribute('href', 'admin.html');
+    await userClick(page.getByRole('searchbox', { name: 'Search recipes' }), 'Search recipes');
+    await expect(inbox).toBeHidden();
     expect(errors).toEqual([]);
   });
+
+  for (const [file, list] of [['index', '#recipe-list'], ['planner', '#planner-recipe-list']]) {
+    test(file + ' has a full-width search field that filters recipes without extra controls', async ({ page }) => {
+      await page.goto('/' + file + '.html');
+      const search = page.getByRole('searchbox', { name: 'Search recipes' });
+      const titles = page.locator(list + ' .recipe-row-title-text');
+      await expect(titles.first()).toBeVisible();
+      expect(Math.abs((await search.boundingBox()).width - (await page.locator(list).boundingBox()).width)).toBeLessThan(2);
+      await expect(page.locator('.search-icon, .family-settings, #letter-wheel')).toHaveCount(0);
+      const count = await titles.count();
+      await search.fill('Apple Cider Brisket');
+      await expect(titles).toHaveText(['Apple Cider Brisket']);
+      await search.clear();
+      await expect(titles).toHaveCount(count);
+    });
+  }
 
   test('Add Recipe opens as a blank composer, not an admin review', async ({ page }) => {
     const errors = collectPageErrors(page);
