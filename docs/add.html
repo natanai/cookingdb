@@ -25,7 +25,7 @@
     <main class="recipe-composer">
       <form id="recipe-form" autocomplete="off">
         <section class="composer-section composer-intro" aria-labelledby="recipe-name-heading">
-          <h2 id="recipe-name-heading" class="sr-only">Recipe name</h2>
+          <h1 id="recipe-name-heading" class="sr-only">Add recipe</h1>
           <input
             id="title"
             name="title"
@@ -52,7 +52,7 @@
             </div>
 
             <div class="field category-field author-category-field">
-              <label>Categories <span class="required-badge">Required</span></label>
+              <label>Categories <span class="required-badge">(required)</span></label>
               <details id="category-menu" class="category-menu" aria-busy="true">
                 <summary>
                   <span id="category-summary">Loading categories…</span>
@@ -93,45 +93,34 @@
           <button class="link-button author-add-line" type="button" id="add-step">+ Step</button>
         </fieldset>
 
-        <details class="composer-section recipe-details-section author-details">
-          <summary id="recipe-details-heading">Recipe details</summary>
-          <div class="author-details-body">
-            <div class="details-grid">
-              <div class="field">
-                <label for="family">Family or source</label>
-                <input id="family" name="family" placeholder="Burrows" />
-              </div>
+        <section class="recipe-note">
+          <h2><label for="notes">Cook’s note</label></h2>
+          <textarea id="notes" name="notes" rows="2"></textarea>
+        </section>
 
-              <div class="field details-note">
-                <label for="notes">Cook’s note</label>
-                <textarea id="notes" name="notes" rows="3" placeholder="Storage, serving, equipment, or anything worth remembering"></textarea>
-              </div>
+        <details class="ruled" id="recipe-source">
+          <summary>Family &amp; credit</summary>
+          <div class="field-pair">
+            <label class="field">Family or source
+              <input id="family" name="family" />
+            </label>
+            <label class="field">Credit / byline
+              <input id="byline" name="byline" />
+            </label>
+          </div>
+        </details>
+        <details class="ruled" id="recipe-options">
+          <summary>Batch &amp; pan size</summary>
+          <div class="field-pair">
+            <label class="field">Written batch multiplier
+              <input id="default-base" name="default-base" type="number" inputmode="decimal" step="0.25" min="0.25" value="1" />
+            </label>
+            <div class="field">
+              <label for="default-pan">Pan size scaling</label>
+              <select id="default-pan" name="default-pan" disabled aria-busy="true">
+                <option value="">Loading pan sizes…</option>
+              </select>
             </div>
-
-            <details class="recipe-options" id="recipe-options">
-              <summary>
-                <span>More recipe options</span>
-                <span class="disclosure-caret" aria-hidden="true">▾</span>
-              </summary>
-              <div class="recipe-options-grid">
-                <div class="field">
-                  <label for="byline">Credit / byline</label>
-                  <input id="byline" name="byline" placeholder="Aubrey" />
-                </div>
-
-                <div class="field">
-                  <label for="default-base">Written batch multiplier</label>
-                  <input id="default-base" name="default-base" type="number" inputmode="decimal" step="0.25" min="0.25" value="1" />
-                </div>
-
-                <div class="field">
-                  <label for="default-pan">Pan size scaling</label>
-                  <select id="default-pan" name="default-pan" disabled aria-busy="true">
-                    <option value="">Loading pan sizes…</option>
-                  </select>
-                </div>
-              </div>
-            </details>
           </div>
         </details>
 
@@ -142,7 +131,7 @@
             <button class="button" type="submit" id="submit-recipe">Submit recipe</button>
           </div>
           <label class="remember-row" id="family-auth-row"><input type="checkbox" id="remember-family" /> Remember family password on this device</label>
-          <div id="form-status" class="status"></div>
+          <div id="form-status" class="status" role="status"></div>
         </div>
       </form>
 
@@ -151,44 +140,28 @@
           <h2 class="section-heading" id="review-heading">Review recipe</h2>
           <button type="button" class="link-button" id="close-review">Back to editing</button>
         </div>
-        <div id="preview-shell" class="preview-shell">
-          <div class="recipe-shell">
-            <header class="preview-header">
-              <h3 class="site-title" id="preview-recipe-title">Recipe title</h3>
-            </header>
-            <section class="hero">
-              <div class="hero-content">
-                <details class="recipe-note" id="preview-recipe-note">
-                  <summary>Cook’s note</summary>
-                  <div class="recipe-note-body">
-                    <p class="notes" id="preview-notes"></p>
-                  </div>
-                </details>
-                <div class="recipe-meta">
-                  <div class="dietary-badges" id="preview-dietary-badges" aria-label="Dietary options"></div>
-                  <div class="family-inline" id="preview-family-badge"></div>
-                  <div class="category-inline" id="preview-category-badge"></div>
-                </div>
-              </div>
-            </section>
-            <main>
-              <section class="controls preview-controls">
-                <label class="batch-display" for="preview-batch-multiplier">Batch:
-                  <input type="number" id="preview-batch-multiplier" step="0.25" min="0.25" value="1" disabled />
-                </label>
-                <div class="control-note">Scaling is available after publishing.</div>
-              </section>
-              <section class="preview-section">
-                <h2>Ingredients</h2>
-                <ul id="preview-ingredients"></ul>
-              </section>
-              <section class="preview-section">
-                <h2>Steps</h2>
-                <ol id="preview-steps"></ol>
-              </section>
-            </main>
+        <article id="preview-shell">
+          <h3 class="recipe-page-title" id="preview-recipe-title">Recipe title</h3>
+          <div class="recipe-meta">
+            <div class="dietary-badges" id="preview-dietary-badges" aria-label="Dietary options"></div>
+            <span id="preview-family-badge"></span>
+            <span id="preview-category-badge"></span>
+            <span id="preview-yield"></span>
+            <span id="preview-batch-multiplier"></span>
           </div>
-        </div>
+          <section class="preview-section">
+            <h2>Ingredients</h2>
+            <ul id="preview-ingredients"></ul>
+          </section>
+          <section class="preview-section">
+            <h2>Steps</h2>
+            <ol id="preview-steps"></ol>
+          </section>
+          <section class="recipe-note" id="preview-recipe-note">
+            <h2>Cook’s note</h2>
+            <p class="notes" id="preview-notes"></p>
+          </section>
+        </article>
       </section>
     </main>
   </div>

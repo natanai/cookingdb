@@ -123,8 +123,7 @@ test.describe('Add Recipe failure resilience', () => {
     await expect(page.locator('#categories')).toBeEnabled({ timeout: 1200 });
     await expect(page.locator('#category-summary')).toContainText(savedCategory, { timeout: 1200 });
 
-    await openDetails(page, 'Recipe details');
-    await openDetails(page, 'More recipe options');
+    await openDetails(page, 'Batch & pan size');
     await expect(page.getByRole('button', { name: 'Retry pan sizes' })).toBeVisible();
 
     await page.locator('#title').fill('Resilient draft edited');

@@ -17,10 +17,15 @@
 
   <div class="page-shell recipe-page-shell">
     <section class="recipe-heading" aria-labelledby="recipe-title">
-      <h1 class="recipe-page-title" id="recipe-title">Recipe</h1>
+      <div class="title-line">
+        <h1 class="recipe-page-title" id="recipe-title">Recipe</h1>
+        <button class="link-button" id="print-btn" type="button">Print recipe</button>
+      </div>
       <div class="recipe-meta recipe-meta-primary">
         <div class="dietary-badges" id="dietary-badges" aria-label="Dietary options"></div>
-        <div class="family-inline" id="family-inline"></div>
+        <span id="family-inline"></span>
+        <span id="category-inline"></span>
+        <span id="recipe-yield"></span>
       </div>
     </section>
 
@@ -114,88 +119,46 @@
         <ol id="steps-list"></ol>
       </section>
 
-      <details class="recipe-details-panel">
-        <summary>Recipe details</summary>
-        <div class="recipe-details-body">
-          <div class="category-inline" id="category-inline"></div>
+      <section class="recipe-note">
+        <h2>Cook’s note</h2>
+        <p class="notes" id="notes"></p>
+      </section>
 
+      <details class="ruled" id="recipe-nutrition" hidden>
+        <summary>Nutrition &amp; servings</summary>
+        <div class="nutrition-body">
           <div class="callout warning" id="nutrition-coverage-banner" hidden></div>
-
-          <details class="recipe-nutrition" id="recipe-nutrition" hidden>
-            <summary class="recipe-nutrition-summary">
-              <span class="recipe-nutrition-collapsed" id="recipe-nutrition-collapsed"></span>
-            </summary>
-            <div class="recipe-nutrition-body">
-              <p class="recipe-nutrition-title">Nutrition &amp; servings</p>
-              <p class="recipe-nutrition-coverage" id="recipe-nutrition-coverage"></p>
-              <p class="recipe-nutrition-warning" id="recipe-nutrition-warning" hidden></p>
-              <p class="recipe-nutrition-details" id="recipe-nutrition-details"></p>
-              <p class="recipe-nutrition-servings" id="recipe-nutrition-servings"></p>
-              <div class="recipe-nutrition-fields">
-                <label class="nutrition-field nutrition-field-inline">
-                  Meal type
-                  <select id="nutrition-meal-type">
-                    <option value="breakfast">Breakfast</option>
-                    <option value="lunch">Lunch</option>
-                    <option value="dinner">Dinner</option>
-                    <option value="snack">Snack</option>
-                  </select>
-                </label>
-                <label class="nutrition-field nutrition-field-inline">
-                  Servings per batch
-                  <input type="number" id="nutrition-servings-input" min="1" step="0.5" />
-                </label>
-              </div>
-              <ul class="recipe-nutrition-metrics" id="recipe-nutrition-metrics"></ul>
-              <p class="recipe-nutrition-targets" id="recipe-nutrition-targets"></p>
-              <details class="nutrition-settings" id="recipe-nutrition-settings">
-                <summary>Nutrition settings</summary>
-                <div class="nutrition-settings-grid">
-                  <label class="nutrition-field">
-                    Daily calories
-                    <input type="number" id="nutrition-daily-kcal" min="1200" step="50" />
-                  </label>
-                  <label class="nutrition-field">
-                    Weight (lb, optional)
-                    <input type="number" id="nutrition-weight-lb" min="40" step="1" />
-                  </label>
-                </div>
-                <div class="nutrition-settings-grid">
-                  <label class="nutrition-field">
-                    Breakfast %
-                    <input type="number" id="nutrition-meal-breakfast" min="0" max="100" step="1" />
-                  </label>
-                  <label class="nutrition-field">
-                    Lunch %
-                    <input type="number" id="nutrition-meal-lunch" min="0" max="100" step="1" />
-                  </label>
-                  <label class="nutrition-field">
-                    Dinner %
-                    <input type="number" id="nutrition-meal-dinner" min="0" max="100" step="1" />
-                  </label>
-                  <label class="nutrition-field">
-                    Snack %
-                    <input type="number" id="nutrition-meal-snack" min="0" max="100" step="1" />
-                  </label>
-                </div>
-              </details>
-            </div>
+          <p class="recipe-nutrition-coverage" id="recipe-nutrition-coverage"></p>
+          <p class="recipe-nutrition-warning" id="recipe-nutrition-warning" hidden></p>
+          <p class="recipe-nutrition-details" id="recipe-nutrition-details"></p>
+          <div class="recipe-nutrition-fields">
+            <label class="nutrition-field nutrition-field-inline">
+              Meal type
+              <select id="nutrition-meal-type">
+                <option value="breakfast">Breakfast</option>
+                <option value="lunch">Lunch</option>
+                <option value="dinner">Dinner</option>
+                <option value="snack">Snack</option>
+              </select>
+            </label>
+            <label class="nutrition-field nutrition-field-inline">
+              Servings per batch
+              <input type="number" id="nutrition-servings-input" min="1" step="0.5" />
+            </label>
+          </div>
+          <table class="nutrition-table" id="recipe-nutrition-metrics" aria-label="Recipe nutrition"></table>
+          <p class="recipe-nutrition-targets" id="recipe-nutrition-targets"></p>
+          <details class="nutrition-settings" id="recipe-nutrition-settings">
+            <summary>Nutrition settings</summary>
+            <div id="nutrition-fields" class="nutrition-settings-grid"></div>
           </details>
-
-          <details class="recipe-note" open>
-            <summary>Cook’s note</summary>
-            <div class="recipe-note-body" id="recipe-notes">
-              <p class="notes" id="notes"></p>
-            </div>
-          </details>
-
-          <button class="link-button recipe-print-action" id="print-btn" type="button">Print recipe</button>
         </div>
       </details>
     </main>
 
     <section id="print-recipe" class="print-recipe" aria-hidden="true">
       <h1 id="print-recipe-title"></h1>
+      <p id="print-yield"></p>
 
       <section>
         <h2>Ingredients</h2>

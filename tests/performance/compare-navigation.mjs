@@ -16,44 +16,19 @@ const rounds = 3;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const revision = root => execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 
-// Snapshot the site's real Google font assets once, then serve exactly those
-// bytes to both builds. No Playwright routing: it would disable HTTP caching.
-async function snapshotFonts() {
-  const imports = [candidateRoot, baselineRoot].map(root =>
-    fs.readFileSync(path.join(root, 'docs/styles.css'), 'utf8').match(/@import url\(['"]?(https:[^'")]+)['"]?\);/)?.[1]);
-  if (!imports[0] || imports[0] !== imports[1]) throw new Error('Font imports differ; review the font comparison fixture.');
-  const response = await fetch(imports[0], { signal: AbortSignal.timeout(20000) });
-  if (!response.ok) throw new Error(`Font fixture download failed: ${response.status}`);
-  let css = await response.text();
-  const assets = new Map();
-  const urls = [...new Set([...css.matchAll(/url\((https:\/\/[^)]+)\)/g)].map(match => match[1]))];
-  if (!urls.length) throw new Error('Font stylesheet contained no downloadable assets.');
-  for (const [index, url] of urls.entries()) {
-    if (new URL(url).hostname !== 'fonts.gstatic.com') throw new Error('Unexpected font asset host.');
-    const font = await fetch(url, { signal: AbortSignal.timeout(20000) });
-    if (!font.ok) throw new Error(`Font asset download failed: ${font.status}`);
-    const local = `/__benchmark_fonts/${index}${path.extname(new URL(url).pathname)}`;
-    assets.set(local, { body: Buffer.from(await font.arrayBuffer()), type: font.headers.get('content-type') || 'font/woff2' });
-    css = css.replaceAll(url, local);
-  }
-  assets.set('/__benchmark_fonts/fonts.css', { body: Buffer.from(css), type: 'text/css' });
-  return { assets, originalImport: imports[0] };
-}
-
-async function serve(root, latencyMs, fonts) {
+// Only the pre-redesign build imports a remote font. Use its local fallback
+// in the benchmark to keep both servers deterministic and fully offline.
+async function serve(root, latencyMs) {
   const docs = path.join(root, 'docs');
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml' };
   const server = http.createServer(async (request, response) => {
     try {
       const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-      let asset = fonts.assets.get(pathname);
-      if (!asset) {
-        const file = path.resolve(docs, `.${pathname === '/' ? '/index.html' : pathname}`);
-        if (!file.startsWith(`${docs}${path.sep}`)) { response.writeHead(403).end(); return; }
-        let body = fs.readFileSync(file);
-        if (pathname === '/styles.css') body = Buffer.from(body.toString().replace(fonts.originalImport, '/__benchmark_fonts/fonts.css'));
-        asset = { body, type: types[path.extname(file)] || 'application/octet-stream' };
-      }
+      const file = path.resolve(docs, `.${pathname === '/' ? '/index.html' : pathname}`);
+      if (!file.startsWith(`${docs}${path.sep}`)) { response.writeHead(403).end(); return; }
+      let body = fs.readFileSync(file);
+      if (root === baselineRoot && pathname === '/styles.css') body = Buffer.from(body.toString().replace(/@import url\(['"]https:\/\/fonts\.googleapis\.com\/[^'"]+['"]\);/, ''));
+      const asset = { body, type: types[path.extname(file)] || 'application/octet-stream' };
       await sleep(latencyMs);
       response.writeHead(200, { 'Content-Type': asset.type, 'Cache-Control': 'public, max-age=3600', 'Content-Length': asset.body.length });
       response.end(asset.body);
@@ -126,12 +101,11 @@ const median = values => [...values].sort((a, b) => a - b)[Math.floor(values.len
 const report = {
   candidate: process.env.CANDIDATE_SHA || revision(candidateRoot),
   checkout: revision(candidateRoot), baseline: revision(baselineRoot), recipeId, rounds,
-  method: 'Fresh browser contexts; alternating paired order; 0/80 ms server response latency; real font snapshot shared by both builds; no bandwidth or CPU throttling. Immediate click vs network-idle preload. One second of post-reveal text/geometry sampling.',
+  method: 'Fresh browser contexts; alternating paired order; 0/80 ms server response latency; local fonts only (legacy baseline uses its fallback); no bandwidth or CPU throttling. Immediate click vs network-idle preload. One second of post-reveal text/geometry sampling.',
   tolerance: 'Candidate median <= baseline median * 1.20 + 100 ms; no more post-reveal changes than baseline. Three samples are a regression screen, not a statistical performance guarantee.',
   comparisons: [],
 };
 try {
-  const fonts = await snapshotFonts();
   for (const [engineName, engine, device] of [
     ['desktop-chromium', chromium, devices['Desktop Chrome']],
     ['mobile-webkit', webkit, devices['iPhone 13']],
@@ -139,7 +113,7 @@ try {
     const browser = await engine.launch();
     try {
       for (const latencyMs of [0, 80]) {
-        const servers = { main: await serve(baselineRoot, latencyMs, fonts), candidate: await serve(candidateRoot, latencyMs, fonts) };
+        const servers = { main: await serve(baselineRoot, latencyMs), candidate: await serve(candidateRoot, latencyMs) };
         try {
           for (const warm of [false, true]) {
             const name = `${engineName}-${latencyMs}ms-${warm ? 'warm' : 'immediate'}`;

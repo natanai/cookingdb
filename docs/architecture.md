@@ -103,28 +103,30 @@ A future feature should normally add or extend a feature module and consume exis
 
 ### 5. Presentation system
 
-The current visual design is the authority. The consolidation removes 339 superseded
-same-selector/property declarations while retaining cascade order, conditions, and
-specificity. Shared and feature sections remain in one stylesheet to avoid additional
-render-blocking requests. Some selectors intentionally have separate responsive or
-state rules. `scripts/consolidate-css.mjs` provides a conservative pruning aid, not a
-general-purpose optimizer: rerun browser equivalence checks before accepting its output.
-The CSS baseline fixture exists only in tests. Browser checks compare computed styles,
-geometry, and screenshots on all six pages, allowing only one 8-bit level of raster
-rounding; tested replacement values must be supported by each browser engine. Historical v2/v3/v4/v5/v6/v7 style strata should be collapsed into one current component definition where practical.
+All six templates use the shared header and one paper column in `styles.css`.
+Local serif type identifies recipe text and headings. Labels and controls use
+a system sans serif. Keep controls square, use thin rules for section boundaries,
+and reserve the warm paper surface for lists and the actual recipe. Keep the
+existing navigation artwork and the cookbook's ruffle scrolling behavior.
 
-Styles are organized conceptually as:
+- `recipe-index.js` owns the title, byline and diet flags for cookbook, meal prep
+  and bread listings. The calling page supplies actions and navigation behavior.
+- The reader, editor and review share the same order. Keep title, yield and
+  categories above ingredients and steps. Show any cook’s note below the steps.
+  The reader keeps Print recipe adjacent to the title. `formatRecipeYield` uses
+  only stated servings and the effective scale for preview, reader and print.
+- Use native disclosures named for their contents. Recipe nutrition follows the
+  note. The planner and reader both mount `features/nutrition-fields.js`.
+  Authoring keeps family credit separate from batch and pan size.
+- The bread instructions, personal journal and admin queue use the same
+  field, status and action styles. Keep required instructions and errors near
+  the relevant action.
 
-1. design tokens/base
-2. shared shell/navigation
-3. shared components/forms/status/loading
-4. recipe document
-5. authoring
-6. meal prep
-7. bread maker
-8. admin
-9. responsive behavior
-10. print
+The reviewed stylesheet is pinned in `tests/baselines/styles-before-consolidation.css`.
+For intentional visual changes, review both engines before updating that fixture.
+For mechanical cleanup with `scripts/consolidate-css.mjs`, leave the fixture fixed.
+Browser checks compare computed styles, geometry and screenshots on all six pages.
+They allow one 8-bit level of raster rounding and keep the reader stylesheet active.
 
 ## Rendered UI is architecture
 
@@ -248,9 +250,11 @@ physical phone after deployment.
 CI builds current `main` in a separate checkout and runs `npm run test:navigation`
 with `BASELINE_ROOT` pointing to it. The candidate and baseline use the same
 Chromium/WebKit engines, isolated contexts, alternating measurement order, and
-0 ms or 80 ms added server response latency. The site's Google font assets are
-snapshotted once and served locally to both versions; browser HTTP caching remains
-enabled. This controls third-party font delivery but does not emulate production
+0 ms or 80 ms added server response latency. The candidate uses local type.
+When comparing against the previous remote-font design, the benchmark server
+omits the old Google Fonts import so the baseline uses its local fallback.
+HTTP caching remains enabled. Measurements exclude third-party font delivery
+and do not emulate production
 CDN caching, bandwidth limits, CPU throttling, or a physical iPhone.
 
 For one representative recipe, three paired trials measure immediate clicks and

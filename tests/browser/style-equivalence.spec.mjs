@@ -8,9 +8,9 @@ const afterCSS=fs.readFileSync(new URL('../../docs/styles.css',import.meta.url),
 const pages=['index.html','recipe.html?id=apple-cider-brisket','add.html','planner.html','bread-maker.html','admin.html'];
 async function replaceCSS(page,css){
   await page.evaluate(css=>{
-    document.querySelectorAll('link[rel="stylesheet"]').forEach(el=>el.disabled=true);
+    document.querySelector('link[href="styles.css"]').disabled=true;
     let style=document.getElementById('comparison-style');
-    if(!style){style=document.createElement('style');style.id='comparison-style';document.head.append(style);}
+    if(!style){style=document.createElement('style');style.id='comparison-style';document.querySelector('link[href="styles.css"]').after(style);}
     style.textContent=css;
   },css);
   await page.waitForLoadState('networkidle');
@@ -30,9 +30,11 @@ for(const url of pages){
     await page.waitForLoadState('networkidle');
     if(url==='add.html'){
       await userClick(page.getByRole('button',{name:'Ingredient options',exact:true}).first(),'Ingredient options');
-      await openDetails(page,'Recipe details');
-      await openDetails(page,'More recipe options');
+      await openDetails(page,'Family & credit');
+      await openDetails(page,'Batch & pan size');
     }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    await expect(page.locator('h1').first()).toHaveCSS('font-family', /Georgia|Times New Roman/);
     await replaceCSS(page,beforeCSS);
     const screenshot=await page.screenshot({path:testInfo.outputPath('before-css.png'),animations:'disabled',caret:'hide'});
     const before=await snapshot(page);

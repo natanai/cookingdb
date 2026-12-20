@@ -153,6 +153,15 @@ export function formatNumber(value, options = {}) {
   return Number(value).toLocaleString(undefined, { maximumFractionDigits });
 }
 
+// Only scale an author-supplied yield. Nutrition estimates have their own serving count.
+export function formatRecipeYield(recipe, multiplier) {
+  const servings = Number(recipe.servings_per_batch) * multiplier;
+  if (!Number.isFinite(servings) || servings <= 0) return '';
+  if (servings < 0.01) return '<0.01 servings';
+  const amount = formatNumber(servings, { maximumFractionDigits: 2 });
+  return amount + (amount === formatNumber(1) ? ' serving' : ' servings');
+}
+
 export function formatKcal(value) {
   if (!Number.isFinite(value)) return '—';
   return `${Math.round(value)}`;

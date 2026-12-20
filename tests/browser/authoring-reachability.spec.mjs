@@ -37,8 +37,8 @@ test('Add Recipe advanced authoring controls are reachable through visible user 
   await userClick(choiceToggle, 'Part of a substitution group');
   await expect(row.locator('.choice-fields')).toBeHidden();
 
-  await openDetails(page.locator('.recipe-details-section'), 'Recipe details');
-  await openDetails(page.locator('#recipe-options'), 'More recipe options');
+  await openDetails(page, 'Family & credit');
+  await openDetails(page.locator('#recipe-options'), 'Batch & pan size');
   await expect(page.locator('#byline')).toBeVisible();
   await expect(page.locator('#default-base')).toBeVisible();
   await expect(page.locator('#default-pan')).toBeVisible();

@@ -1,3 +1,5 @@
+import { recipeRow, recipeRowParts } from './recipe-index.js';
+import { mountNutritionFields, renderNutritionTable } from './features/nutrition-fields.js';
 import { siteBehavior } from './site-behavior.js';
 import {
   renderIngredientLines,
@@ -26,9 +28,7 @@ import {
   loadNutritionGuidelines,
   loadNutritionPolicy,
   loadNutritionSettings,
-  normalizeMealFractions,
   scaleNutritionTotals,
-  saveNutritionSettings,
   suggestServings,
 } from './nutrition-engine.js';
 
@@ -287,9 +287,10 @@ function computeSelectionNutrition(selection) {
     return { totals, estimate: null, perServing: null };
   }
   const estimate = suggestServings(totals, state.nutritionSettings, state.nutritionGuidelines);
-  const servingsPerBatch = Number(selection.servingsPerBatch);
-  const perServing = Number.isFinite(servingsPerBatch) && servingsPerBatch > 0
-    ? scaleNutritionTotals(totals, 1 / servingsPerBatch)
+  // computeBatchTotals already includes the selected multiplier.
+  const totalServings = Number(selection.totalServings);
+  const perServing = Number.isFinite(totalServings) && totalServings > 0
+    ? scaleNutritionTotals(totals, 1 / totalServings)
     : estimate?.perServing || null;
   return { totals, estimate, perServing };
 }
@@ -341,57 +342,11 @@ function updateNutritionSummary() {
 }
 
 function setupNutritionSettings() {
-  const dailyInput = document.getElementById('planner-daily-kcal');
-  const weightInput = document.getElementById('planner-weight-lb');
-  const mealInputs = {
-    breakfast: document.getElementById('planner-meal-breakfast'),
-    lunch: document.getElementById('planner-meal-lunch'),
-    dinner: document.getElementById('planner-meal-dinner'),
-    snack: document.getElementById('planner-meal-snack'),
-  };
-
-  if (!dailyInput) return;
-
-  const updateInputs = () => {
-    dailyInput.value = Number.isFinite(state.nutritionSettings.daily_kcal)
-      ? Math.round(state.nutritionSettings.daily_kcal)
-      : '';
-    if (weightInput) weightInput.value = state.nutritionSettings.weight_lb ?? '';
-    const fractions = normalizeMealFractions(state.nutritionSettings.meal_fractions, state.nutritionPolicy);
-    Object.entries(mealInputs).forEach(([meal, input]) => {
-      if (!input) return;
-      input.value = Math.round((fractions[meal] || 0) * 100);
+  mountNutritionFields(document.getElementById('planner-fields'), 'planner',
+    state.nutritionSettings, state.nutritionPolicy, () => {
+      renderSelections();
+      updateNutritionSummary();
     });
-  };
-
-  const updateSettings = () => {
-    const daily = Number(dailyInput.value);
-    state.nutritionSettings.daily_kcal = Number.isFinite(daily) && daily > 0
-      ? daily
-      : (state.nutritionPolicy?.default_daily_kcal || state.nutritionSettings.daily_kcal);
-
-    const weight = Number(weightInput?.value);
-    state.nutritionSettings.weight_lb = Number.isFinite(weight) && weight > 0 ? weight : null;
-
-    const fractions = { ...state.nutritionSettings.meal_fractions };
-    Object.entries(mealInputs).forEach(([meal, input]) => {
-      if (!input) return;
-      const value = Number(input.value);
-      if (Number.isFinite(value) && value >= 0) fractions[meal] = value / 100;
-    });
-    state.nutritionSettings.meal_fractions = normalizeMealFractions(fractions, state.nutritionPolicy);
-    saveNutritionSettings(state.nutritionSettings);
-    renderSelections();
-    updateNutritionSummary();
-  };
-
-  dailyInput.addEventListener('input', updateSettings);
-  if (weightInput) weightInput.addEventListener('input', updateSettings);
-  Object.values(mealInputs).forEach((input) => {
-    if (input) input.addEventListener('input', updateSettings);
-  });
-
-  updateInputs();
 }
 
 function renderRecipeList() {
@@ -419,50 +374,8 @@ function renderRecipeList() {
   }
 
   available.forEach((recipe) => {
-    const li = document.createElement('li');
-    li.className = 'recipe-row planner-recipe-row';
-
-    const link = document.createElement('a');
-    link.className = 'recipe-row-link';
-    link.href = `recipe.html?id=${encodeURIComponent(recipe.id)}`;
-
-    const title = document.createElement('span');
-    title.className = 'recipe-row-title';
-
-    const titleText = document.createElement('span');
-    titleText.className = 'recipe-row-title-text';
-    const { title: cleanTitle, name: titleName } = getRecipeTitleParts(recipe);
-    titleText.textContent = cleanTitle;
-    title.appendChild(titleText);
-
-    if (titleName) {
-      const nameEl = document.createElement('span');
-      nameEl.className = 'recipe-row-title-name';
-      nameEl.textContent = ` — ${titleName}`;
-      title.appendChild(nameEl);
-    }
-
-    const compatibility = recipe.compatibility_possible || {};
-    const containsGluten = compatibility.gluten_free === false;
-    const containsEgg = compatibility.egg_free === false;
-    const containsDairy = compatibility.dairy_free === false;
-    const flags = [];
-    if (!containsGluten) flags.push({ label: 'GF', title: 'Gluten-free' });
-    if (!containsEgg) flags.push({ label: 'EF', title: 'Egg-free' });
-    if (!containsDairy) flags.push({ label: 'DF', title: 'Dairy-free' });
-
-    const flagContainer = document.createElement('span');
-    flagContainer.className = 'recipe-row-flags';
-    flagContainer.setAttribute('aria-label', 'Dietary-friendly indicators');
-    flags.forEach((flag) => {
-      const badge = document.createElement('span');
-      badge.className = 'recipe-flag';
-      badge.textContent = flag.label;
-      badge.title = flag.title;
-      badge.setAttribute('aria-label', flag.title);
-      flagContainer.appendChild(badge);
-    });
-
+    const { row: li, flags: flagContainer } = recipeRow(recipe);
+    li.classList.add('planner-recipe-row');
     const alreadySelected = state.selections.has(recipe.id);
     const sharesIngredients = !alreadySelected && recipeSharesIngredients(recipe, selectedIngredients);
     if (sharesIngredients) {
@@ -474,9 +387,6 @@ function renderRecipeList() {
       sharedBadge.setAttribute('aria-label', sharedBadge.title);
       flagContainer.prepend(sharedBadge);
     }
-
-    link.appendChild(title);
-    link.appendChild(flagContainer);
 
     const button = document.createElement('button');
     button.type = 'button';
@@ -495,7 +405,6 @@ function renderRecipeList() {
     }
 
     li.appendChild(button);
-    li.appendChild(link);
     list.appendChild(li);
   });
 }
@@ -592,42 +501,7 @@ function renderSelections() {
     const header = document.createElement('summary');
     header.className = 'recipe-row-link planner-selected-summary';
 
-    const title = document.createElement('span');
-    title.className = 'recipe-row-title';
-    const titleText = document.createElement('span');
-    titleText.className = 'recipe-row-title-text';
-    const { title: cleanTitle, name: titleName } = getRecipeTitleParts(selection.recipe);
-    titleText.textContent = cleanTitle;
-    title.appendChild(titleText);
-
-    if (titleName) {
-      const nameEl = document.createElement('span');
-      nameEl.className = 'recipe-row-title-name';
-      nameEl.textContent = ` — ${titleName}`;
-      title.appendChild(nameEl);
-    }
-
-    const compatibility = selection.recipe.compatibility_possible || {};
-    const containsGluten = compatibility.gluten_free === false;
-    const containsEgg = compatibility.egg_free === false;
-    const containsDairy = compatibility.dairy_free === false;
-    const flags = [];
-    if (!containsGluten) flags.push({ label: 'GF', title: 'Gluten-free' });
-    if (!containsEgg) flags.push({ label: 'EF', title: 'Egg-free' });
-    if (!containsDairy) flags.push({ label: 'DF', title: 'Dairy-free' });
-
-    const flagContainer = document.createElement('span');
-    flagContainer.className = 'recipe-row-flags';
-    flagContainer.setAttribute('aria-label', 'Dietary-friendly indicators');
-    flags.forEach((flag) => {
-      const badge = document.createElement('span');
-      badge.className = 'recipe-flag';
-      badge.textContent = flag.label;
-      badge.title = flag.title;
-      badge.setAttribute('aria-label', flag.title);
-      flagContainer.appendChild(badge);
-    });
-
+    const { title, flags: flagContainer } = recipeRowParts(selection.recipe);
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'icon-button remove-button';
@@ -657,8 +531,6 @@ function renderSelections() {
       body.appendChild(byline);
     }
 
-    const mealTypeWrap = document.createElement('div');
-    mealTypeWrap.className = 'recipe-nutrition-fields planner-selected-meal-type';
     const mealTypeLabel = document.createElement('label');
     mealTypeLabel.className = 'nutrition-field nutrition-field-inline';
     mealTypeLabel.textContent = 'Meal type';
@@ -679,7 +551,6 @@ function renderSelections() {
       updateNutritionSummary();
     });
     mealTypeLabel.appendChild(mealTypeSelect);
-    mealTypeWrap.appendChild(mealTypeLabel);
 
     const controls = document.createElement('div');
     controls.className = 'planner-selected-controls';
@@ -696,7 +567,7 @@ function renderSelections() {
 
     const servingsPerBatchLabel = document.createElement('label');
     servingsPerBatchLabel.className = 'planner-field';
-    servingsPerBatchLabel.textContent = 'Servings per batch (editable)';
+    servingsPerBatchLabel.textContent = 'Servings per batch';
     const servingsPerBatchInput = document.createElement('input');
     servingsPerBatchInput.type = 'number';
     servingsPerBatchInput.min = '1';
@@ -714,19 +585,11 @@ function renderSelections() {
     servingsInput.value = selection.totalServings;
     servingsLabel.appendChild(servingsInput);
 
-    const servingSummary = document.createElement('p');
-    servingSummary.className = 'planner-serving-summary';
-    const updateServingSummary = () => {
-      servingSummary.textContent = `Serving ${selection.totalServings.toFixed(2).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1')} meals.`;
-    };
-    updateServingSummary();
-
     batchInput.addEventListener('input', () => {
       const value = Number(batchInput.value) || selection.servingsPerBatch;
       selection.batchSize = Math.max(0.25, value);
       selection.totalServings = selection.batchSize * selection.servingsPerBatch;
       servingsInput.value = selection.totalServings.toFixed(2).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
-      updateServingSummary();
       updatePlanSummary();
       updateIngredientsSummary();
       updateNutritionDisplay();
@@ -737,7 +600,6 @@ function renderSelections() {
       selection.servingsPerBatch = Math.max(0.25, value);
       selection.totalServings = selection.batchSize * selection.servingsPerBatch;
       servingsInput.value = selection.totalServings.toFixed(2).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
-      updateServingSummary();
       updatePlanSummary();
       updateIngredientsSummary();
       updateNutritionDisplay();
@@ -748,12 +610,12 @@ function renderSelections() {
       selection.totalServings = Math.max(0.25, value);
       selection.batchSize = selection.servingsPerBatch ? selection.totalServings / selection.servingsPerBatch : 1;
       batchInput.value = selection.batchSize.toFixed(2).replace(/\.0+$/, '').replace(/(\.\d*[1-9])0+$/, '$1');
-      updateServingSummary();
       updatePlanSummary();
       updateIngredientsSummary();
       updateNutritionDisplay();
     });
 
+    controls.appendChild(mealTypeLabel);
     controls.appendChild(batchLabel);
     controls.appendChild(servingsPerBatchLabel);
     controls.appendChild(servingsLabel);
@@ -764,17 +626,12 @@ function renderSelections() {
     const nutritionWarning = document.createElement('p');
     nutritionWarning.className = 'planner-note planner-nutrition-warning';
 
-    const nutritionControls = document.createElement('div');
-    nutritionControls.className = 'planner-nutrition-controls';
-
     const estimateLine = document.createElement('p');
     estimateLine.className = 'planner-note';
 
-    const perServingList = document.createElement('ul');
-    perServingList.className = 'planner-nutrition-metrics';
-
-    const batchTotalsList = document.createElement('ul');
-    batchTotalsList.className = 'planner-nutrition-metrics';
+    const metrics = document.createElement('table');
+    metrics.className = 'nutrition-table';
+    metrics.setAttribute('aria-label', 'Nutrition for ' + selection.recipe.title);
 
     const updateNutritionDisplay = () => {
       selection.nutrition = computeSelectionNutrition(selection);
@@ -792,48 +649,14 @@ function renderSelections() {
           (uniqueMissing.length ? ` Missing: ${uniqueMissing.join(', ')}.` : '');
         nutritionWarning.style.display = '';
         estimateLine.textContent = 'Nutrition estimate unavailable for this recipe.';
-        perServingList.innerHTML = '';
-        batchTotalsList.innerHTML = '';
+        renderNutritionTable(metrics, null);
         updateNutritionSummary();
         return;
       }
 
       nutritionWarning.style.display = 'none';
-      estimateLine.textContent =
-        `Suggested servings per batch: ${nutrition.estimate.suggested_servings}. ` +
-        `Servings per batch (editable): ${selection.servingsPerBatch}.`;
-
-      const renderMetrics = (target, label) => {
-        target.innerHTML = '';
-        if (!label) return;
-        const heading = document.createElement('li');
-        heading.className = 'planner-nutrition-heading';
-        heading.textContent = label;
-        target.appendChild(heading);
-      };
-
-      const addMetrics = (target, totals) => {
-        const metrics = [
-          ['Calories', `${formatKcal(totals.kcal)} kcal`],
-          ['Protein', `${formatNumber(totals.protein_g)} g`],
-          ['Fat', `${formatNumber(totals.fat_g)} g`],
-          ['Carbs', `${formatNumber(totals.carbs_g)} g`],
-          ['Fiber', `${formatNumber(totals.fiber_g)} g`],
-          ['Sodium', `${formatNumber(totals.sodium_mg, { maximumFractionDigits: 0 })} mg`],
-        ];
-        metrics.forEach(([label, value]) => {
-          const li = document.createElement('li');
-          li.innerHTML = `<span>${label}</span><strong>${value}</strong>`;
-          target.appendChild(li);
-        });
-      };
-
-      renderMetrics(perServingList, 'Per serving');
-      addMetrics(perServingList, nutrition.perServing);
-
-      renderMetrics(batchTotalsList, 'Per batch');
-      addMetrics(batchTotalsList, nutrition.totals);
-
+      estimateLine.textContent = `Suggested servings for this quantity: ${nutrition.estimate.suggested_servings}`;
+      renderNutritionTable(metrics, nutrition.perServing, nutrition.totals);
       updateNutritionSummary();
     };
 
@@ -850,8 +673,9 @@ function renderSelections() {
       const note = document.createElement('p');
       note.className = 'planner-note';
       note.textContent = defaultNotes
-        .map((tag) => `Already ${tag.name.toLowerCase()} by default`)
+        .map((tag) => tag.name)
         .join(' • ');
+      note.textContent = 'By default: ' + note.textContent;
       dietary.appendChild(note);
     }
 
@@ -888,18 +712,14 @@ function renderSelections() {
     dietary.appendChild(dietaryOptions);
 
     nutritionBlock.appendChild(nutritionWarning);
-    nutritionBlock.appendChild(nutritionControls);
     nutritionBlock.appendChild(estimateLine);
-    nutritionBlock.appendChild(perServingList);
-    nutritionBlock.appendChild(batchTotalsList);
+    nutritionBlock.appendChild(metrics);
 
     updateNutritionDisplay();
 
-    body.appendChild(mealTypeWrap);
     body.appendChild(controls);
-    body.appendChild(nutritionBlock);
     body.appendChild(dietary);
-    body.appendChild(servingSummary);
+    body.appendChild(nutritionBlock);
 
     details.appendChild(header);
     details.appendChild(body);
@@ -1101,14 +921,16 @@ function openPrintWindow(title, bodyHtml) {
         <meta charset="utf-8" />
         <title>${title}</title>
         <style>
-          body { font-family: 'Source Sans 3', Arial, sans-serif; padding: 2rem; color: #1e120b; }
-          h1 { font-family: 'Source Serif 4', Georgia, serif; margin-top: 0; }
+          body { font: 12pt/1.35 Georgia, 'Times New Roman', serif; color: #251c14; }
+          h1 { font-family: inherit; margin-top: 0; }
           h3 { margin-top: 2rem; }
           h4 { margin-top: 1.4rem; }
           ul, ol { margin: 0.4rem 0 0.8rem 1.2rem; }
           .print-subtitle { margin: 0.4rem 0 1rem; color: #5e5147; }
           .print-block { margin-bottom: 1rem; }
-          pre { background: #fff7ea; padding: 1rem; border-radius: 8px; }
+          pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+          h1, h3, h4 { break-after: avoid; }
+          li { break-inside: avoid; }
         </style>
       </head>
       <body>

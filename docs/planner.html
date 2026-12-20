@@ -18,7 +18,7 @@
     <main class="planner-flow">
       <header class="planner-intro">
         <h1>Meal prep</h1>
-        <p id="planner-start-hint">Tap <strong>+</strong> beside recipes to add them. Your grocery list builds automatically.</p>
+        <p id="planner-start-hint">Tap <strong>+</strong> beside recipes to add them to your plan.</p>
       </header>
 
       <section class="planner-plan planner-surface" aria-label="Plan setup">
@@ -103,7 +103,6 @@
         <div class="planner-section-heading planner-ingredients-header">
           <div>
             <h2 id="planner-ingredients-heading">Grocery list</h2>
-            <p>Combined from the recipes above.</p>
           </div>
           <div class="planner-actions">
             <button class="link-button" type="button" id="print-ingredients">Print list</button>
@@ -114,47 +113,14 @@
       </section>
 
       <details class="planner-secondary planner-surface">
-        <summary>Nutrition &amp; advanced settings</summary>
+        <summary>Nutrition &amp; settings</summary>
         <div class="planner-secondary-body">
-          <section aria-labelledby="planner-nutrition-heading">
-            <div class="planner-section-heading planner-secondary-heading">
-              <div>
-                <h2 id="planner-nutrition-heading">Nutrition targets</h2>
-                <p>Optional planning estimates.</p>
-              </div>
-            </div>
-
-            <div class="nutrition-settings-grid">
-              <label class="nutrition-field">
-                Daily calories
-                <input type="number" id="planner-daily-kcal" min="1200" step="50" />
-              </label>
-              <label class="nutrition-field">
-                Weight (lb, optional)
-                <input type="number" id="planner-weight-lb" min="40" step="1" />
-              </label>
-              <label class="nutrition-field">
-                Breakfast %
-                <input type="number" id="planner-meal-breakfast" min="0" max="100" step="1" />
-              </label>
-              <label class="nutrition-field">
-                Lunch %
-                <input type="number" id="planner-meal-lunch" min="0" max="100" step="1" />
-              </label>
-              <label class="nutrition-field">
-                Dinner %
-                <input type="number" id="planner-meal-dinner" min="0" max="100" step="1" />
-              </label>
-              <label class="nutrition-field">
-                Snack %
-                <input type="number" id="planner-meal-snack" min="0" max="100" step="1" />
-              </label>
-            </div>
-
+          <section aria-label="Nutrition targets">
+            <div id="planner-fields" class="nutrition-settings-grid"></div>
             <div class="callout warning" id="planner-nutrition-banner" hidden></div>
 
             <div class="planner-nutrition-summary" id="planner-nutrition-summary">
-              <p class="planner-metric-label">Daily nutrition totals</p>
+              <p class="planner-metric-label">Plan totals and daily targets</p>
               <ul class="planner-nutrition-metrics" id="planner-nutrition-metrics"></ul>
             </div>
           </section>
