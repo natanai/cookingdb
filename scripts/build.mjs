@@ -1,3 +1,4 @@
+import { writeNavigation } from './lib/navigation.mjs';
 import { parseRatioToNumber, selectNutritionVariant, selectVariantWithFactor, selectVariantWithPortion, buildIngredientNutritionVariantsFromCatalog, buildIngredientUnitFactorsFromCatalog, buildIngredientPortionsFromCatalog, selectDefaultOption, generateNutritionCoverageReport, coverageReportCSV } from './lib/nutrition-coverage.mjs';
 import { parseCSV, parseCSVFile } from './lib/csv.mjs';
 import fs from 'fs';
@@ -711,6 +712,7 @@ async function build() {
   } else if (coverageReport.length) {
     console.warn(`Nutrition coverage: ${coverageReport.length} missing nutrition matches (see nutrition_coverage_report.csv).`);
   }
+  writeNavigation(path.join(process.cwd(), 'docs'));
   console.log('Build completed');
 }
 

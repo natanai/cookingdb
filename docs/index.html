@@ -3,14 +3,39 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CookingDB</title>
+  <title>Cookbook</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="modulepreload" href="app.js" />
+  <link rel="modulepreload" href="site-behavior.js" />
+  <link rel="modulepreload" href="built/version.js" />
+  <link rel="modulepreload" href="recipe-utils.js" />
+  <link rel="modulepreload" href="unit-conversions.js" />
+  <link rel="modulepreload" href="features/alphabet-wheel.js" />
   <link rel="icon" href="favicon.svg" />
 </head>
 <body class="page-home" data-site-page="home">
   <header class="site-header">
     <div class="inner">
-      <nav class="nav-links" data-site-nav aria-label="Primary"></nav>
+      <nav class="nav-links" data-site-nav aria-label="Primary">
+        <a class="site-nav-item site-nav-item--icon-only-wide is-current" data-site-nav-key="home" href="index.html" aria-label="Cookbook" title="Cookbook" aria-current="page">
+          <svg class="site-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5c2.7-.8 5.3-.4 8 1.2v12c-2.7-1.6-5.3-2-8-1.2z"/><path d="M20 5.5c-2.7-.8-5.3-.4-8 1.2v12c2.7-1.6 5.3-2 8-1.2z"/></svg><span class="site-nav-label" data-compact-hidden="true">Cookbook</span>
+        </a>
+        <a class="site-nav-item site-nav-item--emphasis" data-site-nav-key="add" href="add.html" aria-label="Add recipe" title="Add recipe">
+          <svg class="site-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span class="site-nav-label" data-compact-hidden="true">Add recipe</span>
+        </a>
+        <a class="site-nav-item" data-site-nav-key="planner" href="planner.html" aria-label="Meal prep planner" title="Meal prep planner">
+          <svg class="site-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M8 3.5v4M16 3.5v4M4 10h16M8 14h3M13 14h3"/></svg><span class="site-nav-label" data-compact-hidden="true">Meal prep planner</span>
+        </a>
+        <a class="site-nav-item site-nav-item--icon-only-wide" data-site-nav-key="bread" href="bread-maker.html" aria-label="Bread maker" title="Bread maker">
+          <svg class="site-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.2 18.5h13.6c.7 0 1.2-.5 1.2-1.2v-6.1c0-3.2-2.6-5.7-5.7-5.7h-4.6C6.6 5.5 4 8 4 11.2v6.1c0 .7.5 1.2 1.2 1.2Z"/><path d="M8 9.5c1.2.7 2.2 1.7 2.8 3M12 8.2c1.2.7 2.2 1.7 2.8 3"/></svg><span class="site-nav-label" data-compact-hidden="true">Bread maker</span>
+        </a>
+        <details class="site-nav-admin">
+          <summary class="site-nav-item site-nav-admin-toggle" aria-label="Admin" title="Admin"><svg class="site-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.3a7.8 7.8 0 0 0 0-2.6l2-1.5-2-3.4-2.4 1a8 8 0 0 0-2.2-1.3L14.5 3h-5l-.3 2.5A8 8 0 0 0 7 6.8l-2.4-1-2 3.4 2 1.5a7.8 7.8 0 0 0 0 2.6l-2 1.5 2 3.4 2.4-1a8 8 0 0 0 2.2 1.3l.3 2.5h5l.3-2.5a8 8 0 0 0 2.2-1.3l2.4 1 2-3.4z"/></svg></summary>
+          <div class="site-nav-admin-menu">
+            <a id="admin-inbox-link" href="admin.html">Recipe inbox</a>
+          </div>
+        </details>
+      </nav>
     </div>
   </header>
   <main class="page-shell">
@@ -29,19 +54,27 @@
     <section id="recipes-section">
       <div class="index-heading">
         <h1 class="section-heading">Recipes</h1>
-        <details class="refine-panel" id="refine-panel">
-          <summary>Filters<span class="refine-state" id="refine-summary-state"></span></summary>
-          <div id="filter-panel">
-            <div class="filters" aria-label="Dietary filters">
-              <label><input type="checkbox" id="filter-gluten" /> Gluten-free</label>
-              <label><input type="checkbox" id="filter-egg" /> Egg-free</label>
-              <label><input type="checkbox" id="filter-dairy" /> Dairy-free</label>
-            </div>
-            <details class="category-panel" id="category-panel">
-              <summary>Category <span id="category-current">All recipes</span></summary>
-              <div class="category-options" id="category-options" aria-label="Recipe categories"></div>
-            </details>
-          </div>
+        <button id="refine-panel" type="button" aria-controls="filter-panel" aria-expanded="false">
+          Filters<span class="refine-state" id="refine-summary-state"></span>
+        </button>
+        <div class="alphabet" id="alphabet">
+          <button id="letter-wheel" type="button" aria-label="Jump to letter" aria-haspopup="listbox"
+            aria-expanded="false" aria-controls="letter-options" aria-describedby="letter-help" disabled>
+            <span class="letter-roller" aria-hidden="true"></span>
+          </button>
+          <span id="letter-help" class="sr-only">Hold and drag, or tap to open the alphabet. Use arrow keys or type a letter. Enter selects and Escape cancels.</span>
+          <div id="letter-options" role="listbox" tabindex="-1" aria-label="Recipe initials" hidden></div>
+        </div>
+      </div>
+      <div id="filter-panel" hidden>
+        <div class="filters" aria-label="Dietary filters">
+          <label><input type="checkbox" id="filter-gluten" /> Gluten-free</label>
+          <label><input type="checkbox" id="filter-egg" /> Egg-free</label>
+          <label><input type="checkbox" id="filter-dairy" /> Dairy-free</label>
+        </div>
+        <details class="category-panel" id="category-panel">
+          <summary>Category <span id="category-current">All recipes</span></summary>
+          <div class="category-options" id="category-options" aria-label="Recipe categories"></div>
         </details>
       </div>
       <ul id="recipe-list" class="recipe-list" aria-live="polite"></ul>

@@ -1,3 +1,4 @@
+import { navigationMarkup } from './lib/navigation.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -57,8 +58,8 @@ for (const entry of pages) {
     `${entry.html} navigation must be owned by data-site-nav`
   );
   assert(
-    !/<a\b/i.test(navMatch[2]),
-    `${entry.html} must not hard-code primary navigation links; site-behavior.js owns the menu`
+    navMatch[0] === navigationMarkup(entry.page),
+    `${entry.html} needs the complete generated navigation before JavaScript runs`
   );
 
   const scriptTagPattern = new RegExp(
@@ -96,36 +97,23 @@ for (const required of [
   'window.visualViewport',
   "window.addEventListener('resize'",
   "window.addEventListener('scroll'",
-  'renderNavigation()',
+  'setupMenuWarmup()',
   'installPressFeedback',
 ]) {
   assert(manager.includes(required), `site-behavior.js is missing required behavior: ${required}`);
 }
 
-for (const label of ['Cookbook', 'Add recipe', 'Meal prep planner', 'Bread maker']) {
-  assert(manager.includes(`label: '${label}'`), `site-behavior.js is missing canonical nav item ${label}`);
+for (const { page } of pages) {
+  const nav = navigationMarkup(page);
+  const slots = [...nav.matchAll(/data-site-nav-key="([^"]+)"/g)].map(match => match[1]);
+  assert(slots.join(',') === 'home,add,planner,bread', 'Keep the fixed order of primary destinations');
+  assert((nav.match(/<svg /g) || []).length === 5, 'Include all five original navigation icons');
+  assert(nav.includes('site-nav-item--icon-only-wide') && nav.includes('aria-label="Cookbook"'), 'Keep the book icon');
+  const current = nav.match(/<a [^>]*aria-current="page"/g) || [];
+  assert(page === 'recipe' ? !current.length : current.length === 1 &&
+    current[0].includes(page === 'admin' ? 'admin-inbox-link' : `data-site-nav-key="${page}"`),
+    `Mark only the active destination on ${page}`);
 }
-
-for (const icon of ["icon: 'book'", "icon: 'plus'", "icon: 'calendar'", "icon: 'bread'", "gear:"]) {
-  assert(manager.includes(icon), `site-behavior.js is missing canonical icon navigation: ${icon}`);
-}
-
-assert(
-  !manager.includes(".filter((item) => item.key !== page)"),
-  'primary navigation must keep every destination in a fixed slot even on the current page'
-);
-assert(
-  manager.includes("link.setAttribute('aria-current', 'page')"),
-  'the current destination must be indicated in-place instead of removed from navigation'
-);
-assert(
-  manager.includes("inbox.id = 'admin-inbox-link'") && manager.includes("inbox.textContent = 'Recipe inbox'"),
-  'admin-only recipe inbox access must live under the shared gear menu'
-);
-assert(
-  manager.includes("{ key: 'home', href: 'index.html', label: 'Cookbook', icon: 'book', iconOnlyWide: true }"),
-  'Cookbook must remain the icon-only persistent home anchor'
-);
 
 const css = fs.readFileSync(path.join(docsDir, 'styles.css'), 'utf8');
 assert(
@@ -311,12 +299,19 @@ assert(
   'authoring and reading must use the same Steps language'
 );
 assert(
-  /h1, \.recipe-page-title, \.recipe-title-input\s*\{[^}]*var\(--serif\)/.test(css) && !/fonts\.googleapis|Source Serif|Source Sans/.test(css),
+  /h1, \.recipe-page-title, \.recipe-title-input\s*\{[^}]*var\(--type\)/.test(css) &&
+    css.includes('--type: "Courier New", Courier, monospace') &&
+    !/fonts\.googleapis|Source Serif|Source Sans/.test(css),
   'Use one local title face across reader, preview and editor'
 );
 assert(
-  /\.page-recipe #ingredients-list, \.page-recipe #steps-list,[^{]*\.ingredients-editor, \.steps-builder\s*\{[^}]*border: 1px solid var\(--border\)/.test(css),
-  'Author and reader must share the same paper treatment'
+  /:is\(\.page-recipe, \.add-page\)\s*\{[^}]*background: var\(--paper\)/.test(css) &&
+    /\.page-recipe #ingredients-list, \.page-recipe #steps-list,[^{]*\.ingredients-editor, \.steps-builder\s*\{[^}]*padding: 0;/.test(css),
+  'Author and reader must use a continuous sheet of paper'
+);
+assert(
+  /<button id="print-btn"[^>]*aria-label="Print recipe"[^>]*>\s*<svg [^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/svg>\s*<\/button>/.test(recipeHtml),
+  'Print must remain an icon button with an accessible name'
 );
 assert(
   recipeHtml.indexOf('id="print-btn"') > recipeTitleIndex && recipeHtml.indexOf('id="print-btn"') < recipeMetaIndex &&

@@ -104,16 +104,26 @@ A future feature should normally add or extend a feature module and consume exis
 ### 5. Presentation system
 
 All six templates use the shared header and one paper column in `styles.css`.
-Local serif type identifies recipe text and headings. Labels and controls use
-a system sans serif. Keep controls square, use thin rules for section boundaries,
-and reserve the warm paper surface for lists and the actual recipe. Keep the
-existing navigation artwork and the cookbook's ruffle scrolling behavior.
+Headings use local Courier with a monospace fallback. Body text and controls
+use Arial or a local sans serif. Retain authored capitalization. The reader
+and editor each use one continuous surface with thin rules between sections.
+Keep the existing navigation artwork and the cookbook's ruffle scrolling behavior.
+
+The build writes the complete navigation from `scripts/lib/navigation.mjs` into
+all six HTML files. Run `npm run build` after editing the shared links or icons.
+The first frame needs to show the same menu even while scripts load. The
+shared behavior module can prefetch the next document on hover or focus.
 
 - `recipe-index.js` owns the title, byline and diet flags for cookbook, meal prep
   and bread listings. The calling page supplies actions and navigation behavior.
+- The home page groups the filtered list by the initial of each displayed
+  title. `features/alphabet-wheel.js` follows the list and uses its existing
+  rows as destinations. Hold and drag to browse, or tap to open the picker.
+  Mouse wheels, arrow keys and typed letters use the same available initials.
+  Enter focuses the selected recipe link and Escape restores the prior position.
 - The reader, editor and review share the same order. Keep title, yield and
   categories above ingredients and steps. Show any cook’s note below the steps.
-  The reader keeps Print recipe adjacent to the title. `formatRecipeYield` uses
+  The printer button beside the title is labeled “Print recipe”. `formatRecipeYield` uses
   only stated servings and the effective scale for preview, reader and print.
 - Use native disclosures named for their contents. Recipe nutrition follows the
   note. The planner and reader both mount `features/nutrition-fields.js`.
@@ -246,6 +256,11 @@ horizontal overflow, and reduced-motion review scrolling. The owner tests on a
 physical phone after deployment.
 
 ### Navigation comparison evidence
+
+The menu journey delays the shared module and compares the first rendered
+header with its final icon positions across all six pages. The alphabet
+journeys cover filtered results, touch selection, pointer dragging, keyboard
+focus and ordinary scrolling in both engines, plus mouse-wheel input in Chromium.
 
 CI builds current `main` in a separate checkout and runs `npm run test:navigation`
 with `BASELINE_ROOT` pointing to it. The candidate and baseline use the same

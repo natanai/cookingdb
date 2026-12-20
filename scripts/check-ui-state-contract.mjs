@@ -19,6 +19,10 @@ const statefulTags = new Set(['aside', 'details', 'dialog', 'div', 'form', 'nav'
 // If the feature goes away, delete the markup/handlers/styles AND this entry.
 // If a new hidden state is introduced, its purpose must be reviewed here explicitly.
 const approvedHiddenStates = new Map([
+  ['index.html', new Map([
+    ['filter-panel', 'Opened by the sticky Filters button above the recipe rows.'],
+    ['letter-options', 'Opened by pressing, dragging or activating the alphabet wheel.'],
+  ])],
   [
     'add.html',
     new Map([
@@ -151,7 +155,8 @@ for (const [htmlName, scriptName] of pageScripts) {
       );
     }
 
-    const featureSource = htmlName === 'recipe.html' && ['available-scale-panel', 'available-scale-active', 'pan-controls'].includes(id)
+    const featureSource = id === 'letter-options' ? fs.readFileSync(path.join(docsDir, 'features/alphabet-wheel.js'), 'utf8')
+      : htmlName === 'recipe.html' && ['available-scale-panel', 'available-scale-active', 'pan-controls'].includes(id)
         ? fs.readFileSync(path.join(docsDir, 'features/recipe-scaling.js'), 'utf8') : script;
     if (!revealPathExists(featureSource, id)) {
       violations.push(
