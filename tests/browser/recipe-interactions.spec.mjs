@@ -274,3 +274,21 @@ test('a broth substitution does not inherit a check or claim the old ingredient 
   await expect(page.locator('#available-scale-active')).toBeHidden();
   await expect(page.locator('#print-steps-list')).toContainText('chicken broth');
 });
+
+test('taco nutrition includes the cheese and stays the same when display units change', async ({ page }) => {
+  await openRecipe(page, { id: 'weeknight-cheesy-baked-chipotle-chicken-tacos' });
+  await openDetails(page, 'Recipe details');
+  await userClick(page.locator('#recipe-nutrition > summary'), 'Estimated servings per batch');
+  const coverage = page.locator('#recipe-nutrition-coverage');
+  const metrics = page.locator('#recipe-nutrition-metrics');
+  await expect(coverage).toContainText('(100%)');
+  await expect(metrics).toBeVisible();
+  const before = await metrics.innerText();
+
+  const cheese = page.getByRole('combobox', { name: 'Measurement for shredded Mexican cheese' });
+  await expect(cheese).toHaveValue('cup');
+  await cheese.selectOption('ml');
+  await expect(cheese).toHaveValue('ml');
+  await expect(coverage).toContainText('(100%)');
+  await expect(metrics).toHaveText(before, { useInnerText: true });
+});
