@@ -1,4 +1,3 @@
-import { createAlphabetWheel, recipeInitial } from './features/alphabet-wheel.js';
 import { recipeRow } from './recipe-index.js';
 import { STORAGE_KEYS, readStoredText, writeStoredText } from './browser-storage.js';
 import { siteBehavior } from './site-behavior.js';
@@ -274,9 +273,6 @@ function recipeVisible(recipe, filters) {
   return true;
 }
 
-const alphabet = createAlphabetWheel(tinyHapticPulse);
-const titleOrder = new Intl.Collator('en', { sensitivity: 'base' });
-
 function renderRecipes(recipes) {
   const listEl = document.getElementById('recipe-list');
   const filters = {
@@ -290,14 +286,13 @@ function renderRecipes(recipes) {
   listEl.replaceChildren();
   const visible = recipes
     .filter((recipe) => recipeVisible(recipe, filters))
-    .map((recipe) => {
-      const title = getRecipeTitleParts(recipe).title;
-      return { recipe, title, initial: recipeInitial(title) };
-    })
-    .sort((a, b) => titleOrder.compare(a.initial, b.initial) || titleOrder.compare(a.title, b.title));
-  const groups = new Map();
+    .sort((a, b) =>
+      getRecipeTitleParts(a).title.localeCompare(getRecipeTitleParts(b).title, undefined, {
+        sensitivity: 'base',
+      })
+    );
+
   if (!visible.length) {
-    alphabet.update(groups);
     const empty = document.createElement('li');
     empty.className = 'empty-state';
     empty.textContent = 'No matches. Try clearing a filter.';
@@ -307,14 +302,12 @@ function renderRecipes(recipes) {
     return;
   }
 
-  visible.forEach(({ recipe, initial }) => {
+  visible.forEach((recipe) => {
     const { row: li, link } = recipeRow(recipe);
-    if (!groups.has(initial)) groups.set(initial, li);
     siteBehavior.installPressFeedback(link);
     installWarmRecipeNavigation(link);
     listEl.appendChild(li);
   });
-  alphabet.update(groups);
 
   setupRuffleObserver(listEl);
   setupMobileScrollRuffle();
@@ -376,18 +369,13 @@ function refreshUI() {
 }
 
 function initRefinePanel() {
-  const toggle = document.getElementById('refine-panel');
-  const panel = document.getElementById('filter-panel');
-  function showFilters(open) {
-    panel.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-  }
-  showFilters(readStoredText(STORAGE_KEYS.refine) === '1');
-  toggle.addEventListener('click', () => {
-    showFilters(panel.hidden);
-    writeStoredText(STORAGE_KEYS.refine, panel.hidden ? '0' : '1');
-    const section = document.getElementById('recipes-section');
-    if (section.getBoundingClientRect().top < 0) section.scrollIntoView({ block: 'start' });
+  const panel = document.getElementById('refine-panel');
+  if (!panel) return;
+
+  const saved = readStoredText(STORAGE_KEYS.refine);
+  panel.open = saved === '1';
+  panel.addEventListener('toggle', () => {
+    writeStoredText(STORAGE_KEYS.refine, panel.open ? '1' : '0');
   });
 }
 

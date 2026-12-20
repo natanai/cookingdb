@@ -210,7 +210,7 @@ function updateCategorySummary() {
   if (!summary || !categorySelectEl) return;
 
   if (categoryCatalogState === 'loading') {
-    summary.textContent = 'Choose categories';
+    summary.textContent = 'Loading categories…';
     return;
   }
   if (categoryCatalogState === 'failed') {
@@ -2396,6 +2396,11 @@ async function handleSubmit(evt) {
 }
 
 async function bootstrap() {
+  const previewDetails = document.querySelector('details.mobile-preview');
+  if (previewDetails && siteBehavior.isCompactViewport()) {
+    previewDetails.removeAttribute('open');
+  }
+
   document.getElementById('title').addEventListener('input', () => {
     touchSlugFromTitle();
     refreshPreview();

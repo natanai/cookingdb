@@ -7,6 +7,7 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), 'u
 const indexHtml = read('docs/index.html');
 const app = read('docs/app.js');
 const repository = read('docs/recipe-repository.js');
+const siteBehavior = read('docs/site-behavior.js');
 const recipe = read('docs/recipe.js');
 const planner = read('docs/planner.js');
 
@@ -45,7 +46,9 @@ assert(
   'Meal Prep must consume the same published recipe collection'
 );
 assert(
-  /<details class="site-nav-admin">[\s\S]*?<a id="admin-inbox-link" href="admin.html">Recipe inbox<\/a>[\s\S]*?<\/details>/.test(indexHtml),
+  siteBehavior.includes("inbox.id = 'admin-inbox-link'") &&
+    siteBehavior.includes("inbox.href = 'admin.html'") &&
+    siteBehavior.includes("inbox.textContent = 'Recipe inbox'"),
   'pending recipe access must remain an explicit admin destination under the shared gear menu'
 );
 

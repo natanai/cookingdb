@@ -867,8 +867,8 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   } else {
     if (adjustSummary) {
       adjustSummary.textContent = swapResult.swapGroupCount
-        ? `Adjust (${swapResult.swapGroupCount})`
-        : 'Adjust';
+        ? `Adjust recipe (${swapResult.swapGroupCount})`
+        : 'Adjust recipe';
     }
 
     if (adjustDetails && !adjustDetails.dataset.initialized) {

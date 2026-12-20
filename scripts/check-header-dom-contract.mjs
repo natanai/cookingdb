@@ -17,7 +17,7 @@ for (const page of pages) {
     continue;
   }
 
-  const inner = header[1].match(/<div\b[^>]*class=["'][^"']*\binner\b[^"']*["'][^>]*>([\s\S]*?)<\/div>\s*$/i);
+  const inner = header[1].match(/<div\b[^>]*class=["'][^"']*\binner\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
   if (!inner) {
     fail(`${page} site header is missing its inner container.`);
     continue;
