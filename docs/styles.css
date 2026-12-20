@@ -10,8 +10,8 @@
   --rule: #ac9274;
   --field: #fffdf8;
   --hover: #f4e8d5;
-  --serif: Georgia, "Times New Roman", serif;
-  --sans: Arial, Helvetica, sans-serif;
+  --serif: Palatino, "Palatino Linotype", "Book Antiqua", P052, Georgia, serif;
+  --sans: "Trebuchet MS", Arial, sans-serif;
   --gutter: clamp(.625rem, 3vw, 1.5rem);
   --width: 58rem;
 }
@@ -33,9 +33,9 @@ body {
 .page-shell { padding-block: .8rem 3rem; }
 h1, h2, h3, p, ol, ul, fieldset { margin: 0; }
 h1, .recipe-page-title, .recipe-title-input {
-  font: bold clamp(1.75rem, 4vw, 2.125rem)/1.15 var(--serif);
+  font: normal clamp(1.75rem, 4vw, 2.125rem)/1.15 var(--serif);
 }
-h2, .section-heading, legend { font: bold 1.375rem/1.25 var(--serif); }
+h2, .section-heading, legend { font: bold 1.25rem/1.25 var(--serif); }
 h3 { font-size: 1.125rem; }
 h2, legend { margin-bottom: .45rem; }
 fieldset, legend { border: 0; padding: 0; }
@@ -301,7 +301,18 @@ input.search-field {
 .page-recipe.recipe-is-loading .recipe-page-shell { visibility: hidden; }
 .title-line, .ingredients-heading-row, .review-toolbar, .personal-recipe-header, .pending-toolbar,
 .planner-section-heading { justify-content: space-between; }
-.title-line { align-items: baseline; }
+.title-line { align-items: flex-start; }
+.title-line h1 { min-width: 0; }
+#print-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -.3rem -.5rem -.3rem 0;
+  color: var(--muted);
+}
+#print-btn svg { width: 1.375rem; height: 1.375rem; }
+#print-btn:is(:hover, :focus-visible) { color: var(--accent); }
 #print-btn, .ingredient-scale-toggle { flex: none; }
 .recipe-meta, .author-meta-strip, .dietary-badges, .yield-row {
   display: flex;

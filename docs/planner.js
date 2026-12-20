@@ -921,7 +921,7 @@ function openPrintWindow(title, bodyHtml) {
         <meta charset="utf-8" />
         <title>${title}</title>
         <style>
-          body { font: 12pt/1.35 Georgia, 'Times New Roman', serif; color: #251c14; }
+          body { font: 12pt/1.35 ${getComputedStyle(document.body).fontFamily}; color: #251c14; }
           h1 { font-family: inherit; margin-top: 0; }
           h3 { margin-top: 2rem; }
           h4 { margin-top: 1.4rem; }

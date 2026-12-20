@@ -104,8 +104,9 @@ A future feature should normally add or extend a feature module and consume exis
 ### 5. Presentation system
 
 All six templates use the shared header and one paper column in `styles.css`.
-Local serif type identifies recipe text and headings. Labels and controls use
-a system sans serif. Keep controls square, use thin rules for section boundaries,
+Use local Palatino for recipe text and headings, with Trebuchet MS for controls.
+The planner's print window inherits the reading font from the page.
+Keep controls square, use thin rules for section boundaries,
 and reserve the warm paper surface for lists and the actual recipe. Keep the
 existing navigation artwork and the cookbook's ruffle scrolling behavior.
 
@@ -113,8 +114,9 @@ existing navigation artwork and the cookbook's ruffle scrolling behavior.
   and bread listings. The calling page supplies actions and navigation behavior.
 - The reader, editor and review share the same order. Keep title, yield and
   categories above ingredients and steps. Show any cook’s note below the steps.
-  The reader keeps Print recipe adjacent to the title. `formatRecipeYield` uses
-  only stated servings and the effective scale for preview, reader and print.
+  The reader keeps an outline printer button named "Print recipe" beside the title.
+  `formatRecipeYield` uses only stated servings and the effective scale for
+  preview, reader and print.
 - Use native disclosures named for their contents. Recipe nutrition follows the
   note. The planner and reader both mount `features/nutrition-fields.js`.
   Authoring keeps family credit separate from batch and pan size.

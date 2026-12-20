@@ -296,7 +296,13 @@ test('taco nutrition includes the cheese and stays the same when display units c
 
 test('print and notes are visible before opening nutrition, with shared preferences across pages', async ({page}) => {
   await page.goto('/recipe.html?id=blintzes');
-  await expect(page.getByRole('button', {name: 'Print recipe', exact: true})).toBeInViewport();
+  const print = page.getByRole('button', {name: 'Print recipe', exact: true});
+  await expect(print).toBeInViewport();
+  await expect(print).toHaveText('');
+  await expect(print.locator('svg[aria-hidden="true"]')).toBeVisible();
+  const target = await print.boundingBox();
+  expect(target.width).toBeGreaterThanOrEqual(44);
+  expect(target.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('#notes')).toBeVisible();
   await expect(page.locator('#recipe-nutrition')).toHaveJSProperty('open', false);
   await openDetails(page, 'Nutrition & servings');
