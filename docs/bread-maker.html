@@ -14,14 +14,13 @@
     </div>
   </header>
   <div class="page-shell">
-    <section class="hero">
-      <div class="hero-content">
-        <p class="eyebrow">Bread journal</p>
-        <h2 class="hero-title">Bread maker recipes and experiments.</h2>
-        <p class="hero-subtitle">Review the default programs, then log your own bread maker creations and notes.</p>
+    <main>
+      <h1>Bread maker</h1>
+      <details class="ruled">
+        <summary>Operation, tips &amp; cleaning</summary>
         <div class="bread-maker-guidance">
           <div class="form-panel">
-            <h3>Operation (important)</h3>
+            <h3>Operation</h3>
             <ul class="guidance-list">
               <li>Always place liquids and salt first, then dry ingredients, and finally yeast on top.</li>
               <li>Make a small indentation in the dry ingredients for the yeast.</li>
@@ -54,11 +53,9 @@
         <div class="callout warning">
           <strong>Warning:</strong> Always switch off and unplug the appliance before cleaning.
         </div>
-      </div>
-    </section>
-    <main>
+      </details>
       <section>
-        <h2 class="section-heading">Default bread maker recipes</h2>
+        <h2 class="section-heading">Program recipes</h2>
         <ul id="bread-default-list" class="recipe-list" aria-live="polite">
           <li class="empty-state">Loading bread maker recipes…</li>
         </ul>
@@ -85,8 +82,8 @@
               <textarea id="personal-steps" name="steps" rows="6" required></textarea>
             </label>
             <label class="field">
-              Notes (editable anytime)
-              <textarea id="personal-notes" name="notes" rows="3" placeholder="What worked, what to tweak next time…"></textarea>
+              Notes
+              <textarea id="personal-notes" name="notes" rows="3"></textarea>
             </label>
             <div class="form-actions">
               <button type="submit" class="button">Save recipe</button>

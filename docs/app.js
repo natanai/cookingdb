@@ -1,7 +1,8 @@
+import { recipeRow } from './recipe-index.js';
 import { STORAGE_KEYS, readStoredText, writeStoredText } from './browser-storage.js';
 import { siteBehavior } from './site-behavior.js';
 import { builtDataUrl } from './built-data.js';
-import { buildRecipeLink, getRecipeTitleParts } from './recipe-model.js';
+import { getRecipeTitleParts } from './recipe-model.js';
 import { loadRecipeSummaries } from './recipe-repository.js';
 
 const HAPTICS_KEY = STORAGE_KEYS.haptics;
@@ -10,6 +11,7 @@ const RECIPE_NAVIGATION_WAIT_MS = 250;
 const RECIPE_WARM_RESOURCES = Object.freeze([
   './recipe.html',
   './recipe-reading.css',
+  './features/nutrition-fields.js',
   './recipe.js',
   './nutrition-engine.js',
   './features/recipe-scaling.js',
@@ -293,7 +295,7 @@ function renderRecipes(recipes) {
   if (!visible.length) {
     const empty = document.createElement('li');
     empty.className = 'empty-state';
-    empty.textContent = 'No recipes match that search just yet—try clearing a filter.';
+    empty.textContent = 'No matches. Try clearing a filter.';
     listEl.appendChild(empty);
     setupRuffleObserver(listEl);
     setupMobileScrollRuffle();
@@ -301,54 +303,9 @@ function renderRecipes(recipes) {
   }
 
   visible.forEach((recipe) => {
-    const li = document.createElement('li');
-    li.className = 'recipe-row';
-
-    const link = document.createElement('a');
-    link.className = 'recipe-row-link';
-    link.href = buildRecipeLink(recipe.id);
+    const { row: li, link } = recipeRow(recipe);
     siteBehavior.installPressFeedback(link);
     installWarmRecipeNavigation(link);
-
-    const title = document.createElement('span');
-    title.className = 'recipe-row-title';
-
-    const titleText = document.createElement('span');
-    titleText.className = 'recipe-row-title-text';
-    const { title: cleanTitle, name: titleName } = getRecipeTitleParts(recipe);
-    titleText.textContent = cleanTitle;
-    title.appendChild(titleText);
-
-    if (titleName) {
-      const name = document.createElement('span');
-      name.className = 'recipe-row-title-name';
-      name.textContent = ` — ${titleName}`;
-      title.appendChild(name);
-    }
-
-    const flags = document.createElement('span');
-    flags.className = 'recipe-row-flags';
-    flags.setAttribute('aria-label', 'Dietary-friendly indicators');
-
-    const compatibility = recipe.compatibility_possible || {};
-    const indicators = [
-      ['GF', 'Gluten-free', compatibility.gluten_free],
-      ['EF', 'Egg-free', compatibility.egg_free],
-      ['DF', 'Dairy-free', compatibility.dairy_free],
-    ];
-
-    indicators.forEach(([label, description, supported]) => {
-      if (!supported) return;
-      const badge = document.createElement('span');
-      badge.className = 'recipe-flag';
-      badge.textContent = label;
-      badge.title = description;
-      badge.setAttribute('aria-label', description);
-      flags.appendChild(badge);
-    });
-
-    link.append(title, flags);
-    li.appendChild(link);
     listEl.appendChild(li);
   });
 
@@ -396,7 +353,7 @@ function updateRefineSummary() {
   if (!summary) return;
 
   const categoryLabel = document.getElementById('category-current')?.textContent?.trim() || 'All recipes';
-  const parts = [categoryLabel];
+  const parts = selectedCategory === 'all' ? [] : [categoryLabel];
   const dietary = [];
   if (document.getElementById('filter-gluten')?.checked) dietary.push('GF');
   if (document.getElementById('filter-egg')?.checked) dietary.push('EF');
@@ -427,7 +384,6 @@ async function main() {
   recipeList = built.map(recipeSummary);
 
   const update = () => refreshUI();
-  renderCategoryPanel(recipeList, update);
   document.getElementById('filter-gluten').addEventListener('change', update);
   document.getElementById('filter-egg').addEventListener('change', update);
   document.getElementById('filter-dairy').addEventListener('change', update);

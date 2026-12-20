@@ -1,8 +1,9 @@
+import { DIETARY_BADGES, formatRecipeYield, getRecipeTitleParts } from '../recipe-model.js';
 import { renderIngredientLines, renderStepLines, groupLinesBySection, recipeDefaultCompatibility } from '../recipe-utils.js';
 
 export function renderPreview(recipe) {
   const titleEl = document.getElementById('preview-recipe-title');
-  const noteDetails = document.getElementById('preview-recipe-note');
+  const noteSection = document.getElementById('preview-recipe-note');
   const notesEl = document.getElementById('preview-notes');
   const dietaryBadgesEl = document.getElementById('preview-dietary-badges');
   const familyBadgeEl = document.getElementById('preview-family-badge');
@@ -15,23 +16,22 @@ export function renderPreview(recipe) {
   const compatibilityPossible = recipe.compatibility_possible || {};
   const hasChoiceTokens = Object.values(recipe.ingredients || {}).some((entry) => entry?.isChoice);
 
-  if (titleEl) titleEl.textContent = recipe.title || 'Recipe title';
+  const { title, name } = getRecipeTitleParts(recipe);
+  if (titleEl) titleEl.textContent = name ? title + ' — ' + name : title || 'Recipe title';
 
   const noteText = (recipe.notes || '').trim();
-  if (noteDetails) {
+  if (noteSection) {
     if (noteText) {
-      noteDetails.hidden = false;
-      noteDetails.open = false;
+      noteSection.hidden = false;
       if (notesEl) notesEl.textContent = noteText;
     } else {
-      noteDetails.hidden = true;
+      noteSection.hidden = true;
       if (notesEl) notesEl.textContent = '';
     }
   }
 
   if (categoryBadgeEl) {
-    const primaryCategory = (recipe.categories || [])[0] || 'Uncategorized';
-    categoryBadgeEl.textContent = primaryCategory;
+    categoryBadgeEl.textContent = (recipe.categories || []).filter(Boolean).join(' • ');
   }
 
   if (familyBadgeEl) {
@@ -46,7 +46,8 @@ export function renderPreview(recipe) {
 
   if (batchMultiplierEl) {
     const multiplier = Number(recipe.default_base) || 1;
-    batchMultiplierEl.value = multiplier;
+    batchMultiplierEl.textContent = multiplier === 1 ? '' : '× ' + multiplier;
+    document.getElementById('preview-yield').textContent = formatRecipeYield(recipe, multiplier);
   }
 
   renderPreviewDietaryBadges(dietaryBadgesEl, defaultCompatibility, compatibilityPossible, hasChoiceTokens);
@@ -74,15 +75,9 @@ export function renderPreview(recipe) {
 function renderPreviewDietaryBadges(container, defaultCompatibility, compatibilityPossible, hasChoiceTokens) {
   if (!container) return;
 
-  const BADGES = [
-    { key: 'gluten_free', short: 'GF', name: 'Gluten-free' },
-    { key: 'egg_free', short: 'EF', name: 'Egg-free' },
-    { key: 'dairy_free', short: 'DF', name: 'Dairy-free' },
-  ];
-
   container.innerHTML = '';
 
-  BADGES.forEach(({ key, short, name }) => {
+  DIETARY_BADGES.forEach(({ key, short, name }) => {
     const ready = !!defaultCompatibility[key];
     const possible = !!compatibilityPossible[key] || hasChoiceTokens;
     const status = !possible && !ready ? 'cannot' : ready ? 'ready' : 'can-become';

@@ -53,3 +53,19 @@ test('Meal Prep add, scale, customize, and remove flow stays reachable as one us
   await expect(page.locator('#meals-planned')).toHaveText('0');
   await expect(page.locator('#planner-recipe-list .planner-add-button:not([disabled])').first()).toBeVisible();
 });
+
+test('doubling a recipe doubles its total without changing the per-serving column', async ({ page }) => {
+  await page.goto('/planner.html');
+  await userClick(page.getByRole('button', { name: 'Add Cajun Skillet to your plan' }), 'Add Cajun Skillet');
+  const selected = page.locator('#selected-recipes');
+  await userClick(selected.locator('summary'), 'Cajun Skillet details');
+  const table = selected.getByRole('table', { name: 'Nutrition for Cajun Skillet' });
+  const calories = table.getByRole('row').filter({ hasText: 'Calories' }).getByRole('cell');
+  await expect(calories).toHaveCount(2);
+  const before = await calories.allTextContents();
+  await selected.getByLabel('Batch size').fill('2');
+  await expect(calories.first()).toHaveText(before[0]);
+  const total = parseFloat(await calories.last().textContent());
+  expect(Math.abs(total - 2 * parseFloat(before[1]))).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});

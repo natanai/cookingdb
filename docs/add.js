@@ -1155,6 +1155,7 @@ function createStepRow(defaultText = '', defaultSection = '', defaults = {}) {
   const textInput = document.createElement('textarea');
   textInput.className = 'step-text';
   textInput.rows = 3;
+  textInput.setAttribute('aria-label', 'Step direction');
   textInput.placeholder = 'Write the next direction…';
   textInput.value = defaultText;
 

@@ -21,7 +21,7 @@ function panArea(pan) {
 }
 
 function findBatchFixture() {
-  return recipes.find((recipe) =>
+  return recipes.find((recipe) => recipe.servings_per_batch > 0 &&
     Object.values(recipe.ingredients || {}).some((entry) =>
       (entry.options || []).some((option) => option?.ratio)
     )
@@ -85,6 +85,9 @@ test('batch multiplier updates the visible recipe and the print document togethe
   const initial = Number(await multiplier.inputValue()) || 1;
 
   await multiplier.fill(String(initial * 2));
+  const doubled = recipe.servings_per_batch * initial * 2;
+  await expect(page.locator('#recipe-yield')).toHaveText(doubled + ' servings');
+  await expect(page.locator('#print-yield')).toHaveText(doubled + ' servings');
 
   await expect(page.locator('#multiplier-helper')).toBeVisible();
   await expect(page.locator('#multiplier-helper')).toContainText('batch multiplier');
@@ -148,7 +151,6 @@ test('pan scaling is reachable through Adjust recipe and propagates to print', a
   await expect(liveIngredient).not.toHaveText(beforeLive || '');
   await expect(printIngredient).not.toHaveText(beforePrint || '');
 
-  await openDetails(page, 'Recipe details');
   await userClick(page.getByRole('button', { name: 'Print recipe', exact: true }), 'Print recipe');
   await expect
     .poll(() => page.evaluate(() => window.__cookingdbPrintCalls))
@@ -277,8 +279,7 @@ test('a broth substitution does not inherit a check or claim the old ingredient 
 
 test('taco nutrition includes the cheese and stays the same when display units change', async ({ page }) => {
   await openRecipe(page, { id: 'weeknight-cheesy-baked-chipotle-chicken-tacos' });
-  await openDetails(page, 'Recipe details');
-  await userClick(page.locator('#recipe-nutrition > summary'), 'Estimated servings per batch');
+  await openDetails(page, 'Nutrition & servings');
   const coverage = page.locator('#recipe-nutrition-coverage');
   const metrics = page.locator('#recipe-nutrition-metrics');
   await expect(coverage).toContainText('(100%)');
@@ -291,4 +292,17 @@ test('taco nutrition includes the cheese and stays the same when display units c
   await expect(cheese).toHaveValue('ml');
   await expect(coverage).toContainText('(100%)');
   await expect(metrics).toHaveText(before, { useInnerText: true });
+});
+
+test('print and notes are visible before opening nutrition, with shared preferences across pages', async ({page}) => {
+  await page.goto('/recipe.html?id=blintzes');
+  await expect(page.getByRole('button', {name: 'Print recipe', exact: true})).toBeInViewport();
+  await expect(page.locator('#notes')).toBeVisible();
+  await expect(page.locator('#recipe-nutrition')).toHaveJSProperty('open', false);
+  await openDetails(page, 'Nutrition & servings');
+  await openDetails(page, 'Nutrition settings');
+  await page.getByLabel('Daily calories').fill('2450');
+  await page.goto('/planner.html');
+  await openDetails(page, 'Nutrition & settings');
+  await expect(page.getByLabel('Daily calories')).toHaveValue('2450');
 });

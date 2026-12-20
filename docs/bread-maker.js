@@ -1,6 +1,7 @@
+import { recipeRow } from './recipe-index.js';
 import { STORAGE_KEYS, readStoredText, writeStoredText } from './browser-storage.js';
 import { siteBehavior } from './site-behavior.js';
-import { buildRecipeLink, getRecipeTitleParts } from './recipe-model.js';
+import { getRecipeTitleParts } from './recipe-model.js';
 import { loadRecipeSummaries } from './recipe-repository.js';
 const BREAD_CATEGORY = 'Bread maker';
 const PERSONAL_STORAGE_KEY = STORAGE_KEYS.bread;
@@ -22,54 +23,7 @@ function renderDefaultRecipes(recipes) {
   }
 
   recipes.forEach((recipe) => {
-    const li = document.createElement('li');
-    li.className = 'recipe-row';
-
-    const link = document.createElement('a');
-    link.className = 'recipe-row-link';
-    link.href = buildRecipeLink(recipe.id);
-
-    const title = document.createElement('span');
-    title.className = 'recipe-row-title';
-
-    const titleText = document.createElement('span');
-    titleText.className = 'recipe-row-title-text';
-    const { title: cleanTitle, name: titleName } = getRecipeTitleParts(recipe);
-    titleText.textContent = cleanTitle;
-    title.appendChild(titleText);
-
-    if (titleName) {
-      const nameEl = document.createElement('span');
-      nameEl.className = 'recipe-row-title-name';
-      nameEl.textContent = ` — ${titleName}`;
-      title.appendChild(nameEl);
-    }
-
-    const compatibility = recipe.compatibility_possible || {};
-    const containsGluten = compatibility.gluten_free === false;
-    const containsEgg = compatibility.egg_free === false;
-    const containsDairy = compatibility.dairy_free === false;
-    const flags = [];
-    if (!containsGluten) flags.push({ label: 'GF', title: 'Gluten-free' });
-    if (!containsEgg) flags.push({ label: 'EF', title: 'Egg-free' });
-    if (!containsDairy) flags.push({ label: 'DF', title: 'Dairy-free' });
-
-    const flagContainer = document.createElement('span');
-    flagContainer.className = 'recipe-row-flags';
-    flagContainer.setAttribute('aria-label', 'Dietary-friendly indicators');
-    flags.forEach((flag) => {
-      const badge = document.createElement('span');
-      badge.className = 'recipe-flag';
-      badge.textContent = flag.label;
-      badge.title = flag.title;
-      badge.setAttribute('aria-label', flag.title);
-      flagContainer.appendChild(badge);
-    });
-
-    link.appendChild(title);
-    link.appendChild(flagContainer);
-    li.appendChild(link);
-    defaultListEl.appendChild(li);
+    defaultListEl.append(recipeRow(recipe).row);
   });
 }
 
@@ -111,7 +65,7 @@ function renderPersonalRecipes(recipes, onUpdate) {
   if (!recipes.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = 'No personal bread recipes yet. Add your first batch notes to start your journal.';
+    empty.textContent = 'No personal bread recipes yet.';
     personalListEl.appendChild(empty);
     return;
   }
@@ -202,7 +156,7 @@ function renderPersonalRecipes(recipes, onUpdate) {
 
     const notesLabel = document.createElement('label');
     notesLabel.className = 'personal-recipe-label';
-    notesLabel.textContent = 'Notes (editable anytime)';
+    notesLabel.textContent = 'Notes';
 
     const notesArea = document.createElement('textarea');
     notesArea.rows = 3;
@@ -213,7 +167,7 @@ function renderPersonalRecipes(recipes, onUpdate) {
     });
 
     notesWrap.appendChild(notesLabel);
-    notesWrap.appendChild(notesArea);
+    notesLabel.appendChild(notesArea);
     card.appendChild(notesWrap);
 
     personalListEl.appendChild(card);

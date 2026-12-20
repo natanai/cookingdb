@@ -153,7 +153,11 @@ assert(
   'page-specific add-page navigation overrides are not allowed; the shared shell owns nav behavior'
 );
 assert(
-  /\.site-header \.site-title\s*\{[\s\S]*display:\s*none\s*!important/m.test(css),
+  pages.every(({ html }) => {
+    const markup = fs.readFileSync(path.join(docsDir, html), 'utf8');
+    const header = markup.match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
+    return header && !header.includes('site-title');
+  }),
   'the app bar must not display a product/site name'
 );
 assert(
@@ -166,7 +170,7 @@ const recipeTitleIndex = recipeHtml.indexOf('id="recipe-title"');
 const recipeMetaIndex = recipeHtml.indexOf('recipe-meta-primary');
 const ingredientsIndex = recipeHtml.indexOf('class="ingredients-section"');
 const stepsIndex = recipeHtml.indexOf('class="steps-section"');
-const detailsIndex = recipeHtml.indexOf('class="recipe-details-panel"');
+const detailsIndex = recipeHtml.indexOf('class="recipe-note"');
 const nutritionIndex = recipeHtml.indexOf('id="nutrition-coverage-banner"');
 
 assert(recipeTitleIndex >= 0, 'recipe page must render its title in the recipe document');
@@ -176,7 +180,7 @@ assert(
 );
 assert(
   ingredientsIndex < stepsIndex && stepsIndex < detailsIndex,
-  'recipe reading order must be ingredients, steps, then secondary details'
+  'recipe reading order must be ingredients, steps, then notes'
 );
 assert(
   nutritionIndex > stepsIndex,
@@ -284,7 +288,7 @@ const addTitleIndex = addHtml.indexOf('id="title"');
 const addMetaIndex = addHtml.indexOf('class="author-meta-strip"');
 const addIngredientsIndex = addHtml.indexOf('class="composer-section ingredients-field author-recipe-section"');
 const addStepsIndex = addHtml.indexOf('class="composer-section steps-field author-recipe-section"');
-const addDetailsIndex = addHtml.indexOf('class="composer-section recipe-details-section author-details"');
+const addDetailsIndex = addHtml.indexOf('class="recipe-note"');
 
 assert(
   addTitleIndex >= 0 &&
@@ -307,12 +311,18 @@ assert(
   'authoring and reading must use the same Steps language'
 );
 assert(
-  /body\.add-page \.recipe-title-input\s*\{[\s\S]*font-family:\s*['"]Source Serif 4['"][\s\S]*border-bottom:/m.test(css),
-  'Add Recipe title must use the same document-title language as a viewed recipe'
+  /h1, \.recipe-page-title, \.recipe-title-input\s*\{[^}]*var\(--serif\)/.test(css) && !/fonts\.googleapis|Source Serif|Source Sans/.test(css),
+  'Use one local title face across reader, preview and editor'
 );
 assert(
-  /body\.add-page \.ingredients-field \.ingredients-editor,[\s\S]*body\.add-page \.steps-field \.steps-builder\s*\{[\s\S]*border:\s*1px solid var\(--border\)/m.test(css),
-  'Add Recipe ingredients and steps must use the same flat paper-card treatment as the recipe view'
+  /\.page-recipe #ingredients-list, \.page-recipe #steps-list,[^{]*\.ingredients-editor, \.steps-builder\s*\{[^}]*border: 1px solid var\(--border\)/.test(css),
+  'Author and reader must share the same paper treatment'
+);
+assert(
+  recipeHtml.indexOf('id="print-btn"') > recipeTitleIndex && recipeHtml.indexOf('id="print-btn"') < recipeMetaIndex &&
+    recipeHtml.indexOf('id="category-inline"') < ingredientsIndex && recipeHtml.includes('id="category-inline"') &&
+    recipeHtml.indexOf('id="recipe-nutrition"') > detailsIndex && !recipeHtml.includes('recipe-details-panel'),
+  'Print and categories belong in the header, with nutrition after the note'
 );
 
 console.log(

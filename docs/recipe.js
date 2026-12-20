@@ -1,3 +1,4 @@
+import { mountNutritionFields, renderNutritionTable } from './features/nutrition-fields.js';
 import { readStoredText, writeStoredText } from './browser-storage.js';
 import { setupAvailableIngredientScaling, setupPanControls } from './features/recipe-scaling.js';
 import { siteBehavior } from './site-behavior.js';
@@ -18,6 +19,7 @@ import {
 import {
   DIETARY_BADGES,
   formatKcal,
+  formatRecipeYield,
   formatNumber,
   getRecipeTitleParts,
   normalizeRecipeEntry,
@@ -35,7 +37,6 @@ import {
   loadNutritionSettings,
   normalizeMealFractions,
   scaleNutritionTotals,
-  saveNutritionSettings,
 } from './nutrition-engine.js';
 
 async function loadRecipes() {
@@ -167,6 +168,7 @@ function buildChoiceControls(recipe, state, onChange) {
 
     const select = document.createElement('select');
     select.dataset.token = token;
+    select.setAttribute('aria-label', label.textContent);
     select.title = 'Choose which ingredient to use. This updates ingredients and steps.';
 
     const preferred = selectOptionForToken(token, recipe, state);
@@ -463,6 +465,7 @@ function renderPrintRecipe(recipe, state) {
   const { title, name } = getRecipeTitleParts(recipe);
   titleEl.textContent = name ? `${title || 'Recipe'} — ${name}` : title || 'Recipe';
 
+  document.getElementById('print-yield').textContent = formatRecipeYield(recipe, getEffectiveMultiplier(state));
   const printState = { ...state, recipe };
 
   const ingredientLines = renderConsolidatedIngredientLines(recipe, printState);
@@ -506,27 +509,18 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   const multiplierHelper = document.getElementById('multiplier-helper');
   const recipeDataWarning = document.getElementById('recipe-data-warning');
   const ingredientsHeading = document.getElementById('ingredients-heading');
-  const heroContent = document.querySelector('.hero-content');
-  const recipeNoteDetails = document.querySelector('.recipe-note');
+  const heading = document.querySelector('.recipe-heading');
+  const noteSection = document.querySelector('.recipe-note');
   const nutritionEl = document.getElementById('recipe-nutrition');
-  const nutritionCollapsedSummary = document.getElementById('recipe-nutrition-collapsed');
+  const yieldLabel = document.getElementById('recipe-yield');
   const nutritionWarning = document.getElementById('recipe-nutrition-warning');
   const nutritionDetails = document.getElementById('recipe-nutrition-details');
   const nutritionMetrics = document.getElementById('recipe-nutrition-metrics');
   const nutritionTargets = document.getElementById('recipe-nutrition-targets');
   const nutritionCoverageBadge = document.getElementById('recipe-nutrition-coverage');
   const nutritionCoverageBanner = document.getElementById('nutrition-coverage-banner');
-  const nutritionServingsLabel = document.getElementById('recipe-nutrition-servings');
   const nutritionServingsInput = document.getElementById('nutrition-servings-input');
   const nutritionMealTypeSelect = document.getElementById('nutrition-meal-type');
-  const nutritionDailyInput = document.getElementById('nutrition-daily-kcal');
-  const nutritionWeightInput = document.getElementById('nutrition-weight-lb');
-  const nutritionMealInputs = {
-    breakfast: document.getElementById('nutrition-meal-breakfast'),
-    lunch: document.getElementById('nutrition-meal-lunch'),
-    dinner: document.getElementById('nutrition-meal-dinner'),
-    snack: document.getElementById('nutrition-meal-snack'),
-  };
 
   const defaultCompatibility = recipeDefaultCompatibility(recipe);
   const compatibilityPossible = recipe.compatibility_possible || {};
@@ -597,8 +591,7 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   if (nutritionCoverageBanner && nutritionCoverage?.missing_count) {
     nutritionCoverageBanner.hidden = false;
     nutritionCoverageBanner.textContent =
-      `Nutrition data is still filling in (${nutritionCoverage.missing_count} missing unit matches). ` +
-      'Totals are estimates until coverage is complete.';
+      `Cookbook nutrition data is incomplete (${nutritionCoverage.missing_count} unmatched units).`;
   }
 
   if (multiplierInput) multiplierInput.value = state.multiplier;
@@ -608,21 +601,15 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   }
 
   const noteText = typeof recipe.notes === 'string' ? recipe.notes.trim() : '';
-  if (recipeNoteDetails) {
-    if (noteText) {
-      recipeNoteDetails.style.display = '';
-      if (notesEl) notesEl.textContent = recipe.notes;
-    } else {
-      recipeNoteDetails.style.display = 'none';
-    }
-  }
+  if (noteSection) noteSection.hidden = !noteText;
+  if (notesEl) notesEl.textContent = noteText;
 
-  if (!hasDetails && heroContent) {
+  if (!hasDetails && heading) {
     const warning = document.createElement('div');
     warning.className = 'callout warning';
     warning.textContent =
       'This inbox recipe is missing ingredients or steps. Pull the inbox again later to load the full details.';
-    heroContent.prepend(warning);
+    heading.append(warning);
   }
 
   if (familyInline) {
@@ -653,49 +640,8 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     nutritionEl.hidden = false;
   }
 
-  const updateNutritionSettingsUI = () => {
-    if (nutritionDailyInput) {
-      nutritionDailyInput.value = Number.isFinite(nutritionState.settings.daily_kcal)
-        ? Math.round(nutritionState.settings.daily_kcal)
-        : '';
-    }
-    if (nutritionWeightInput) nutritionWeightInput.value = nutritionState.settings.weight_lb ?? '';
-    if (nutritionMealTypeSelect) nutritionMealTypeSelect.value = nutritionState.mealType;
-    const fractions = normalizeMealFractions(nutritionState.settings.meal_fractions, recipe.nutritionPolicy);
-    Object.entries(nutritionMealInputs).forEach(([meal, input]) => {
-      if (!input) return;
-      input.value = Math.round((fractions[meal] || 0) * 100);
-    });
-  };
-
-  const updateSettingsFromInputs = () => {
-    const daily = Number(nutritionDailyInput?.value);
-    nutritionState.settings.daily_kcal = Number.isFinite(daily) && daily > 0
-      ? daily
-      : (recipe.nutritionPolicy?.default_daily_kcal || nutritionState.settings.daily_kcal);
-
-    const weight = Number(nutritionWeightInput?.value);
-    nutritionState.settings.weight_lb = Number.isFinite(weight) && weight > 0 ? weight : null;
-
-    const fractions = { ...nutritionState.settings.meal_fractions };
-    Object.entries(nutritionMealInputs).forEach(([meal, input]) => {
-      if (!input) return;
-      const value = Number(input.value);
-      if (Number.isFinite(value) && value >= 0) {
-        fractions[meal] = value / 100;
-      }
-    });
-    nutritionState.settings.meal_fractions = normalizeMealFractions(fractions, recipe.nutritionPolicy);
-    saveNutritionSettings(nutritionState.settings);
-    updateNutritionEstimate();
-  };
-
-  if (nutritionDailyInput) nutritionDailyInput.addEventListener('input', updateSettingsFromInputs);
-  if (nutritionWeightInput) nutritionWeightInput.addEventListener('input', updateSettingsFromInputs);
-  Object.values(nutritionMealInputs).forEach((input) => {
-    if (input) input.addEventListener('input', updateSettingsFromInputs);
-  });
   if (nutritionMealTypeSelect) {
+    nutritionMealTypeSelect.value = nutritionState.mealType;
     nutritionMealTypeSelect.addEventListener('change', (event) => {
       const next = event.target?.value;
       nutritionState.mealType = next || nutritionState.mealType;
@@ -774,29 +720,19 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
           : 'Nutrition coverage: —';
     }
     if (!totals.complete) {
-      const authorServings = Number(recipe.servings_per_batch);
-      const hasAuthorServings = Number.isFinite(authorServings) && authorServings > 0;
       if (nutritionWarning) {
         const missingSummary = (totals.missing_details || [])
           .map((entry) => `${entry.ingredient_id}${entry.unit ? ` (${entry.unit})` : ''}`)
           .filter(Boolean);
         const uniqueMissing = [...new Set(missingSummary)];
-        nutritionWarning.textContent =
-          `Nutrition incomplete: ${totals.coverage.covered}/${totals.coverage.total} ingredients (${coverage}%) have nutrition data.` +
-          (uniqueMissing.length ? ` Missing: ${uniqueMissing.join(', ')}.` : '');
+        nutritionWarning.textContent = uniqueMissing.length
+          ? `Missing nutrition data for ${uniqueMissing.join(', ')}.`
+          : 'Some ingredients lack nutrition data.';
         nutritionWarning.hidden = false;
       }
-      if (nutritionDetails) {
-        nutritionDetails.textContent = hasAuthorServings
-          ? `Recipe servings (author): ${authorServings}. Nutrition estimate unavailable for this recipe.`
-          : 'Nutrition estimate unavailable for this recipe.';
-      }
-      if (nutritionCollapsedSummary) {
-        nutritionCollapsedSummary.textContent = `Estimated servings per batch: ${hasAuthorServings ? authorServings : '—'}.`;
-      }
-      if (nutritionServingsLabel) nutritionServingsLabel.textContent = '';
+      if (nutritionDetails) nutritionDetails.textContent = 'Per-serving estimates unavailable.';
       if (nutritionServingsInput) nutritionServingsInput.value = '';
-      if (nutritionMetrics) nutritionMetrics.innerHTML = '';
+      renderNutritionTable(nutritionMetrics, null);
       if (nutritionTargets) nutritionTargets.textContent = '';
       return;
     }
@@ -805,9 +741,6 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
 
     const suggestion = suggestServingsForMeal(totals);
     if (!suggestion?.perServing) {
-      if (nutritionCollapsedSummary) {
-        nutritionCollapsedSummary.textContent = 'Estimated servings per batch: —.';
-      }
       return;
     }
     const suggestedServings = suggestion.suggested_servings;
@@ -826,45 +759,11 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     }
 
     if (nutritionDetails) {
-      const authorServings = Number(recipe.servings_per_batch);
-      const hasAuthorServings = Number.isFinite(authorServings) && authorServings > 0;
-      const parts = [
-        `Suggested servings: ${suggestedServings} (${mealLabel.toLowerCase()} target).`,
-      ];
-      if (hasAuthorServings) {
-        parts.push(`Recipe servings (author): ${authorServings}.`);
-      }
-      nutritionDetails.textContent = parts.join(' ');
+      nutritionDetails.textContent =
+        `Your ${mealLabel.toLowerCase()} target suggests ${suggestedServings} ${suggestedServings === 1 ? 'serving' : 'servings'}.`;
     }
 
-    if (nutritionServingsLabel) {
-      nutritionServingsLabel.textContent =
-        `Servings per batch (editable): ${Number.isFinite(servingsPerBatch) ? servingsPerBatch : '—'}.`;
-    }
-
-    if (nutritionCollapsedSummary) {
-      nutritionCollapsedSummary.textContent =
-        `Estimated servings per batch: ${Number.isFinite(servingsPerBatch) ? servingsPerBatch : '—'}.`;
-    }
-
-    if (nutritionMetrics) {
-      nutritionMetrics.innerHTML = '';
-      const metrics = [
-        ['Calories', `${formatKcal(perServingTotals.kcal)} kcal`],
-        ['Protein', `${formatNumber(perServingTotals.protein_g)} g`],
-        ['Fat', `${formatNumber(perServingTotals.fat_g)} g`],
-        ['Sat fat', `${formatNumber(perServingTotals.sat_fat_g)} g`],
-        ['Carbs', `${formatNumber(perServingTotals.carbs_g)} g`],
-        ['Sugars', `${formatNumber(perServingTotals.sugars_g)} g`],
-        ['Fiber', `${formatNumber(perServingTotals.fiber_g)} g`],
-        ['Sodium', `${formatNumber(perServingTotals.sodium_mg, { maximumFractionDigits: 0 })} mg`],
-      ];
-      metrics.forEach(([label, value]) => {
-        const li = document.createElement('li');
-        li.innerHTML = `<span>${label}</span><strong>${value}</strong>`;
-        nutritionMetrics.appendChild(li);
-      });
-    }
+    renderNutritionTable(nutritionMetrics, perServingTotals);
 
     if (nutritionTargets) {
       const targets = suggestion.targets || deriveMealTargets();
@@ -875,7 +774,8 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     }
   };
 
-  updateNutritionSettingsUI();
+  mountNutritionFields(document.getElementById('nutrition-fields'), 'nutrition',
+    nutritionState.settings, recipe.nutritionPolicy, updateNutritionEstimate);
 
   const updateMultiplierHelper = () => {
     if (!multiplierHelper) return;
@@ -897,6 +797,7 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   const rerender = () => {
     const base = Number(recipe.default_base) || 1;
     state.multiplier = multiplierInput ? Number(multiplierInput.value) || base : base;
+    yieldLabel.textContent = formatRecipeYield(recipe, getEffectiveMultiplier(state));
     renderIngredientsList(recipe, state, rerender);
     renderSteps(recipe, state);
     renderPrintRecipe(recipe, state);
@@ -957,26 +858,11 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   };
   refreshDietaryBadges();
 
-  const dietaryToggleEnabled = (key) => {
-    const possible = !!compatibilityPossible[key];
-    const ready = !!defaultCompatibility[key];
-    const lockedOn = ready && !restrictionCanRelax[key];
-    return possible && !lockedOn;
-  };
-
-  const hasSelectableDietaryAdjustments = DIETARY_BADGES.some(({ key }) => dietaryToggleEnabled(key));
-
   const adjustSummary = document.getElementById('adjust-summary');
   const adjustDetails = document.getElementById('adjust-details');
   const adjustDivider = document.getElementById('adjust-divider');
 
-  const adjustmentCount = [hasPanAdjustments, swapResult.hasSwapAdjustments, hasSelectableDietaryAdjustments]
-    .filter(Boolean)
-    .length;
-
-  const hasAnyAdjustments = adjustmentCount > 0;
-
-  if (!hasAnyAdjustments) {
+  if (!hasPanAdjustments && !swapResult.hasSwapAdjustments) {
     if (adjustDetails) adjustDetails.remove();
   } else {
     if (adjustSummary) {
