@@ -921,15 +921,15 @@ function openPrintWindow(title, bodyHtml) {
         <meta charset="utf-8" />
         <title>${title}</title>
         <style>
-          body { font: 12pt/1.35 Georgia, 'Times New Roman', serif; color: #251c14; }
-          h1 { font-family: inherit; margin-top: 0; }
+          body { font: 12pt/1.35 Arial, Helvetica, sans-serif; color: #251c14; }
+          h1, h3, h4 { font-family: "Courier New", Courier, monospace; break-after: avoid; }
+          h1 { margin-top: 0; }
           h3 { margin-top: 2rem; }
           h4 { margin-top: 1.4rem; }
           ul, ol { margin: 0.4rem 0 0.8rem 1.2rem; }
           .print-subtitle { margin: 0.4rem 0 1rem; color: #5e5147; }
           .print-block { margin-bottom: 1rem; }
           pre { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
-          h1, h3, h4 { break-after: avoid; }
           li { break-inside: avoid; }
         </style>
       </head>

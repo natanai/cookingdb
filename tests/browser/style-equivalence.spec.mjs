@@ -34,7 +34,13 @@ for(const url of pages){
       await openDetails(page,'Batch & pan size');
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-    await expect(page.locator('h1').first()).toHaveCSS('font-family', /Georgia|Times New Roman/);
+    await expect(page.locator('h1').first()).toHaveCSS('font-family', /Courier New|Courier|monospace/);
+    await expect(page.locator('body')).toHaveCSS('font-family', /Arial/);
+    if (url.startsWith('recipe.html')) {
+      for (const list of ['#ingredients-list', '#steps-list']) {
+        await expect(page.locator(list)).toHaveCSS('border-top-width', '0px');
+      }
+    }
     await replaceCSS(page,beforeCSS);
     const screenshot=await page.screenshot({path:testInfo.outputPath('before-css.png'),animations:'disabled',caret:'hide'});
     const before=await snapshot(page);
