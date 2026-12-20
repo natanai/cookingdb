@@ -5,7 +5,6 @@ import { builtDataUrl } from './built-data.js';
 import { getRecipeTitleParts } from './recipe-model.js';
 import { loadRecipeSummaries } from './recipe-repository.js';
 
-const HAPTICS_KEY = STORAGE_KEYS.haptics;
 const HIDDEN_HOME_CATEGORIES = new Set(['Bread maker']);
 const RECIPE_NAVIGATION_WAIT_MS = 250;
 const RECIPE_WARM_RESOURCES = Object.freeze([
@@ -40,17 +39,8 @@ function canUseRuffleHaptics() {
   return !!(coarsePointer && supportsVibrate && !reducedMotion);
 }
 
-function isRuffleEnabled() {
-  const stored = readStoredText(HAPTICS_KEY);
-  return stored === null ? true : stored === 'true';
-}
-
-function setRuffleEnabled(value) {
-  writeStoredText(HAPTICS_KEY, value ? 'true' : 'false');
-}
-
 function tinyHapticPulse() {
-  if (!canUseRuffleHaptics() || !isRuffleEnabled() || !siteBehavior.hasUserInteracted) return;
+  if (!canUseRuffleHaptics() || !siteBehavior.ruffleHapticsEnabled || !siteBehavior.hasUserInteracted) return;
   if (document.visibilityState !== 'visible') return;
 
   const now = Date.now();
@@ -388,12 +378,6 @@ async function main() {
   document.getElementById('filter-egg').addEventListener('change', update);
   document.getElementById('filter-dairy').addEventListener('change', update);
   document.getElementById('search-input').addEventListener('input', update);
-
-  const hapticsToggle = document.getElementById('ruffle-haptics');
-  if (hapticsToggle) {
-    hapticsToggle.checked = isRuffleEnabled();
-    hapticsToggle.addEventListener('change', () => setRuffleEnabled(hapticsToggle.checked));
-  }
 
   initRefinePanel();
   refreshUI();

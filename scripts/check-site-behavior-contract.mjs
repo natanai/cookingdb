@@ -32,6 +32,19 @@ assert(
   `top-level HTML page inventory changed. Expected ${expectedHtmlPages.join(', ')}; got ${actualHtmlPages.join(', ')}. Register new pages with the shared behavior manager.`
 );
 
+// Icons come from the shared line artwork. A Unicode symbol in a CSS
+// pseudo-element can also turn into a full-color emoji on a phone.
+const emojiIcon = /[\p{Extended_Pictographic}\p{Emoji_Presentation}\uFE0F]/u;
+for (const file of fs.readdirSync(docsDir, { recursive: true })) {
+  if (!/\.(?:html|css|js|svg)$/.test(file) || file.split(path.sep)[0] === 'built') continue;
+  const source = fs.readFileSync(path.join(docsDir, file), 'utf8');
+  const match = source.match(emojiIcon);
+  if (match) {
+    const line = source.slice(0, match.index).split('\n').length;
+    fail('Replace the emoji in ' + file + ' line ' + line + ' with plain text or an outline SVG.');
+  }
+}
+
 for (const entry of pages) {
   const htmlPath = path.join(docsDir, entry.html);
   const scriptPath = path.join(docsDir, entry.script);
