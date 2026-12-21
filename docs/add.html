@@ -141,13 +141,16 @@
           <button type="button" class="link-button" id="close-review">Back to editing</button>
         </div>
         <article id="preview-shell">
-          <h3 class="recipe-page-title" id="preview-recipe-title">Recipe title</h3>
-          <div class="recipe-meta">
-            <div class="dietary-badges" id="preview-dietary-badges" aria-label="Dietary options"></div>
-            <span id="preview-family-badge"></span>
-            <span id="preview-category-badge"></span>
-            <span id="preview-yield"></span>
-            <span id="preview-batch-multiplier"></span>
+          <div class="recipe-title-row">
+            <div class="tab-edge">
+              <div class="recipe-title-tab">
+                <h3 class="recipe-page-title" id="preview-recipe-title">Recipe title</h3>
+              </div>
+            </div>
+            <div class="recipe-filing"><span id="preview-category"></span><span id="preview-yield"></span><span id="preview-batch-multiplier"></span></div>
+          </div>
+          <div class="recipe-meta-primary">
+            <div id="preview-dietary-labels" class="dietary-labels"></div>
           </div>
           <section class="preview-section">
             <h2>Ingredients</h2>

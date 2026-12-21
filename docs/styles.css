@@ -74,7 +74,7 @@ input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea {
 textarea { width: 100%; resize: vertical; display: block; }
 input[type=checkbox] { width: 1rem; height: 1rem; margin: 0; accent-color: var(--accent); vertical-align: middle; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
-:focus-visible, .diet-badge:focus-within {
+:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -120,8 +120,8 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   padding-block: .5rem;
 }
 .control-note, .empty-state, .draft-status, .remember-row, .muted, .ingredients-note { color: var(--muted); }
-.remember-row, .inline-check, .filters label, .category-check, .choice-toggle, .conditional-toggle,
-.choice-default, .planner-dietary-pill, .site-nav-settings-menu label {
+.remember-row, .inline-check, .category-check, .choice-toggle, .conditional-toggle,
+.choice-default, .site-nav-settings-menu label {
   display: inline-flex;
   align-items: center;
   gap: .4rem;
@@ -129,7 +129,7 @@ input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
   cursor: pointer;
 }
 .form-actions, .composer-footer-actions, .pending-toolbar-actions, .pending-recipe-actions,
-.planner-actions, .ingredient-action-row, .ingredient-scale-actions, .planner-dietary-options {
+.planner-actions, .ingredient-action-row, .ingredient-scale-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -214,8 +214,7 @@ summary:hover { text-decoration: underline; text-underline-offset: .16em; }
 }
 
 /* Search, filters, and the recipe index. */
-.filters, .title-line, .ingredients-heading-row, .ingredient-heading-actions,
-.batch-compact, .review-toolbar, .personal-recipe-header, .pending-toolbar, .planner-section-heading {
+.ingredients-heading-row, .review-toolbar, .personal-recipe-header, .pending-toolbar, .planner-section-heading {
   display: flex;
   align-items: center;
   gap: .625rem;
@@ -231,8 +230,15 @@ input.search-field {
 .search-field::-webkit-search-decoration { -webkit-appearance: none; }
 .index-heading { position: relative; margin-block: .35rem; }
 .index-heading h1 { position: absolute; top: .38rem; left: 0; }
-.refine-panel > summary { margin-left: auto; width: fit-content; max-width: calc(100% - 6rem); }
-.refine-state:not(:empty)::before { content: " · "; }
+.refine-panel > summary {
+  margin-left: auto;
+  width: fit-content;
+  max-width: calc(100% - 6rem);
+  color: var(--accent);
+  text-align: right;
+}
+.refine-state:not(:empty) { display: block; font-size: .89rem; }
+.refine-panel[open] .refine-state { display: none; }
 .refine-state, #category-current { color: var(--muted); }
 .category-panel > summary { list-style: none; }
 .category-panel > summary::-webkit-details-marker { display: none; }
@@ -249,7 +255,7 @@ input.search-field {
 .category-panel[open] > summary::after { transform: rotate(225deg); }
 #category-current { margin-left: .35rem; }
 #filter-panel { border-top: 1px solid var(--border); padding-block: .25rem; font: .9375rem var(--sans); }
-.filters { flex-wrap: wrap; gap: .1rem 1rem; }
+#dietary-filters { max-width: 24rem; justify-content: space-between; }
 .category-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .category-option { padding: .45rem; text-align: left; font-size: .9375rem; }
 .category-option[aria-pressed=true] { font-weight: bold; text-decoration: underline; background: var(--hover); }
@@ -262,7 +268,7 @@ input.search-field {
   overflow: clip;
 }
 .recipe-list > li + li, .ingredients-summary > li + li, .pending-recipe-row { border-top: 1px solid var(--border); }
-.recipe-row-link, .planner-selected-actions {
+.recipe-row-link, .recipe-row-description {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -281,14 +287,63 @@ input.search-field {
 .recipe-row-link:hover .recipe-row-title-text { text-decoration: underline; text-underline-offset: .15em; }
 .recipe-row-title { flex: 1; min-width: 0; }
 .recipe-row-title-name { color: var(--muted); font-size: .92em; font-weight: normal; }
-.recipe-row-flags {
-  font: .8rem/1.4 var(--sans);
+.recipe-row-description { flex: 1; }
+.recipe-row-description .dietary-labels { max-width: 53%; text-align: right; }
+.dietary-labels {
+  min-width: 0;
   color: var(--muted);
-  text-align: right;
-  max-width: 43%;
+  font: .89rem/1.46 var(--sans);
+  overflow-wrap: normal;
+  text-wrap: pretty;
 }
-.recipe-flag { white-space: nowrap; }
-.recipe-flag + .recipe-flag::before { content: " · "; }
+.dietary-labels > span { display: block; }
+.dietary-labels .dietary-swaps {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: .4rem;
+  align-items: baseline;
+}
+@media (min-width: 681px) {
+  .recipe-row-description .dietary-swaps { justify-content: flex-end; }
+}
+.dietary-labels em { font: italic .94rem/1.35 var(--serif); }
+.dietary-labels:empty, .dietary-controls:empty { display: none; }
+.dietary-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 .95rem;
+}
+.dietary-controls label, .cooking-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  min-height: 44px;
+  font: .90625rem/1.3 var(--sans);
+  cursor: pointer;
+  color: var(--muted);
+}
+.dietary-controls label:has(:checked), .cooking-mode:has(:checked) { color: var(--accent); }
+@media (forced-colors: none) {
+  input[type=checkbox] {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    cursor: pointer;
+    flex: none;
+  }
+  input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+  input[type=checkbox]:checked::before {
+    content: "";
+    width: 4px;
+    height: 8px;
+    border: solid var(--paper);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+}
 @media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
   #recipe-list .recipe-row {
     transform: scale(calc(1 + var(--ruffle, 0) * .008 + var(--ruffle-near, 0) * .004))
@@ -299,22 +354,74 @@ input.search-field {
 
 /* The reader, author and preview use the same title, paper and notes. */
 .page-recipe.recipe-is-loading .recipe-page-shell { visibility: hidden; }
-.title-line, .ingredients-heading-row, .review-toolbar, .personal-recipe-header, .pending-toolbar,
+.ingredients-heading-row, .review-toolbar, .personal-recipe-header, .pending-toolbar,
 .planner-section-heading { justify-content: space-between; }
-.title-line { align-items: flex-start; }
-.title-line h1 { min-width: 0; }
+/* The tab owns its width. Its rule stops at the right margin, so a filing
+   line that wraps lands on the paper without measuring after first paint. */
+.recipe-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  column-gap: .55rem;
+  background: var(--paper);
+  overflow: clip;
+}
+.tab-edge { position: relative; max-width: 100%; background: var(--bg); }
+.tab-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 100%;
+  width: 100vw;
+  border-bottom: 1px solid var(--rule);
+  background: var(--bg);
+}
+.recipe-filing {
+  position: relative;
+  padding: .4rem .6rem;
+  font: italic .97rem/1.3 var(--serif);
+  color: var(--muted);
+}
+.recipe-filing span:empty, .recipe-filing:not(:has(span:not(:empty))) { display: none; }
+.recipe-filing span:not(:empty) ~ span:not(:empty)::before { content: " · "; }
+.recipe-title-tab {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 1px 10px 0 .6rem;
+  background: var(--rule);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+}
+.recipe-title-tab::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 0;
+  z-index: -1;
+  background: var(--paper);
+  clip-path: inherit;
+}
+.recipe-title-tab .recipe-page-title {
+  min-width: 0;
+  padding-block: .35rem;
+  font-size: 1.25rem;
+  line-height: 1.24;
+  text-wrap: balance;
+}
 #print-btn {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: -.3rem -.5rem -.3rem 0;
+  outline-offset: -3px;
   color: var(--muted);
 }
 #print-btn svg { width: 1.375rem; height: 1.375rem; }
 #print-btn:is(:hover, :focus-visible) { color: var(--accent); }
 #print-btn, .ingredient-scale-toggle { flex: none; }
-.recipe-meta, .author-meta-strip, .dietary-badges, .yield-row {
+.author-meta-strip, .yield-row {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -322,33 +429,62 @@ input.search-field {
   font: .9rem/1.4 var(--sans);
   color: var(--muted);
 }
-.recipe-meta, .author-meta-strip { margin: .55rem 0 .8rem; }
-.recipe-meta > span:empty { display: none; }
-.dietary-badges { gap: .3rem; }
-.diet-badge {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: .25rem;
-  padding: .25rem .4rem;
-  min-height: 32px;
-  border: 1px solid var(--rule);
-  font-size: .8rem;
-  color: var(--text);
+.author-meta-strip { margin: .55rem 0 .8rem; }
+.recipe-meta-primary, .adjust-panel {
+  padding-inline: 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--paper);
 }
-.diet-badge input { position: absolute; opacity: 0; pointer-events: none; }
-.diet-badge:not(.is-disabled, .is-locked, .is-static) { cursor: pointer; }
-.diet-badge--can-become { border-style: dashed; }
-.diet-badge__icon { width: .8rem; text-align: center; }
-.diet-badge input:checked ~ .diet-badge__icon::before, .diet-badge--ready.is-static .diet-badge__icon::before { content: "✓"; }
-.diet-badge--can-become input:not(:checked) ~ .diet-badge__icon::before, .diet-badge--can-become.is-static .diet-badge__icon::before { content: "+"; }
-.diet-badge--cannot .diet-badge__icon::before { content: "×"; }
+.recipe-meta-primary {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+.recipe-meta-primary .dietary-labels { padding-block: .5rem; }
+#adjust-summary {
+  display: inline-flex;
+  flex: none;
+  white-space: nowrap;
+  align-items: center;
+  gap: .38rem;
+  margin-left: auto;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: .90625rem;
+}
+#adjust-summary::before {
+  content: "";
+  border-block: 4px solid transparent;
+  border-left: 6px solid currentColor;
+}
+#adjust-summary[aria-expanded=true]::before { transform: rotate(90deg); }
+#adjust-summary:hover { text-decoration: underline; text-underline-offset: .16em; }
+.page-recipe main h2 { font: 1rem/1.35 var(--sans); color: var(--muted); }
+.page-recipe main :is(#ingredients-list, #steps-list) { font-size: 1.125rem; }
 .ingredients-heading-row, .pending-toolbar, .planner-section-heading { flex-wrap: wrap; }
 .ingredients-heading-row h2, .planner-section-heading h2 { margin: 0; }
-.ingredient-heading-actions { margin-left: auto; }
-.ingredient-scale-toggle { color: var(--accent); text-decoration: underline; text-underline-offset: .16em; font-size: .9375rem; }
-.batch-compact, .yield-row { gap: .3rem; }
-.batch-compact input[type=number], .yield-row input[type=number] {
+.adjust-panel { padding-block: .4rem .65rem; font: .90625rem/1.4 var(--sans); color: var(--muted); }
+.adjust-panel :is(select, input) { color: var(--text); }
+.adjust-panel .dietary-controls { border-block: 1px solid var(--border); margin-block: .4rem; }
+.batch-line, .batch-count { display: flex; align-items: center; gap: .6rem; }
+.batch-line { justify-content: space-between; flex-wrap: wrap; max-width: 29rem; }
+.batch-count input[type=number] {
+  appearance: textfield;
+  width: 4.1rem;
+  min-height: 38px;
+  text-align: center;
+  padding: .2rem;
+}
+#multiplier::-webkit-inner-spin-button, #multiplier::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.ingredient-scale-toggle {
+  color: var(--accent);
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+  font-size: .90625rem;
+}
+.yield-row { gap: .3rem; }
+.yield-row input[type=number] {
   width: 3.65rem;
   text-align: center;
   padding: .25rem;
@@ -356,7 +492,7 @@ input.search-field {
   border-bottom: 1px solid var(--rule);
   background: transparent;
 }
-.ingredient-scale-panel, .adjust-panel, .planner-custom-panel, .planner-selected-body {
+.ingredient-scale-panel, .planner-custom-panel, .planner-selected-body {
   padding: .65rem 0;
   border-block: 1px solid var(--border);
   font: .9375rem/1.45 var(--sans);
@@ -369,10 +505,13 @@ input.search-field {
 }
 .ingredient-scale-amount { grid-template-columns: minmax(4rem, 1fr) minmax(5rem, 1fr); }
 .ingredient-scale-fields :is(input, select), .swap-row select { width: 100%; }
-.ingredient-scale-active { display: flex; align-items: baseline; gap: .5rem; }
-.swap-list { display: grid; gap: .5rem; }
+.ingredient-scale-active { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+/* WebKit can count the entire selected option towards page width. */
+.swap-row select { contain: paint; outline-offset: -3px; }
+.swap-list { display: grid; gap: .5rem; max-width: 30rem; }
+.swap-list:not(:empty), .pan-controls { margin-top: .4rem; }
 .swap-row { grid-template-columns: minmax(8rem, .6fr) minmax(0, 1fr); align-items: center; }
-.adjust-divider { border: 0; border-top: 1px solid var(--border); }
+
 .steps-section, .preview-section, .recipe-note, .review-panel { margin-top: .95rem; }
 .recipe-note { margin-bottom: .85rem; }
 .notes { font-style: italic; white-space: pre-line; }
@@ -525,7 +664,7 @@ details[open] > summary > :is(.category-summary-caret, .disclosure-caret) { tran
 
 /* Planning. */
 .planner-flow, .admin-inbox, .page-bread-maker main { display: grid; gap: .85rem; grid-template-columns: minmax(0, 1fr); }
-.planner-intro p, .planner-plan, .planner-selected-actions, .planner-remaining-copy,
+.planner-intro p, .planner-plan, .planner-remaining-copy,
 .ingredients-note, .planner-selected-body, .personal-recipe-meta, .pending-recipe-meta,
 .pending-recipe-categories, .pending-count, .admin-tools-body { font: .9rem/1.45 var(--sans); color: var(--muted); }
 .planner-plan-controls, .planner-weeks, .planner-progress-copy {
@@ -547,9 +686,9 @@ details[open] > summary > :is(.category-summary-caret, .disclosure-caret) { tran
 .planner-add-button:focus-visible { outline-offset: -2px; }
 .is-shared-ingredient { background: var(--hover); }
 .planner-ingredient-flag { color: var(--accent); font-weight: bold; }
+.planner-selected-summary:hover { text-decoration: none; }
 .planner-selected-summary::before { content: "▸"; }
 .planner-selected-details[open] > summary::before { content: "▾"; }
-.planner-selected-actions .recipe-row-flags { max-width: none; }
 .remove-button { min-width: 2rem; min-height: 2rem; font-size: 1rem; }
 .planner-selected-body { padding: .75rem; display: grid; gap: .6rem; }
 .planner-selected-controls { margin: 0; align-items: end; }
@@ -577,11 +716,10 @@ details[open] > summary > :is(.category-summary-caret, .disclosure-caret) { tran
   .nutrition-settings-grid, .planner-selected-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .variation-condition-row { grid-template-columns: auto minmax(0, 1fr); }
   .recipe-row-link { padding: .52rem .55rem; font-size: 1.0625rem; }
-  .recipe-row-flags { font-size: .75rem; }
-  .recipe-meta { gap: .35rem .55rem; }
-  .ingredients-heading-row, .ingredient-heading-actions { gap: .35rem; }
-  .batch-compact input[type=number] { width: 2.75rem; }
-  .ingredient-scale-toggle { font-size: .875rem; }
+  .recipe-row-description { flex-direction: column; align-items: flex-start; gap: .075rem; }
+  .recipe-row-description .dietary-labels { max-width: 100%; text-align: left; }
+  .recipe-meta-primary, .adjust-panel { padding-inline: .65rem; }
+  .swap-row { gap: .1rem; }
   .page-recipe #ingredients-list, .page-recipe #steps-list, #preview-ingredients, #preview-steps { padding: .65rem; }
   .author-category-field { flex: 1 1 100%; }
   .ingredients-editor, .steps-builder { padding: .5rem .2rem; border-inline: 0; }
@@ -594,7 +732,12 @@ details[open] > summary > :is(.category-summary-caret, .disclosure-caret) { tran
   .planner-nutrition-metrics li:has(em) { grid-template-columns: 1fr auto; }
   .planner-nutrition-metrics em { grid-column: 1 / -1; }
   .planner-selected-summary { gap: .3rem; }
-  .planner-selected-actions { max-width: 48%; gap: .25rem; }
+}
+@media (max-width: 355px) {
+  .recipe-meta-primary { gap: .4rem; padding-inline: .5rem; }
+  .dietary-labels { font-size: .84375rem; }
+  .dietary-controls { column-gap: .4rem; }
+  .dietary-controls label { gap: .25rem; font-size: .85625rem; }
 }
 @media (hover: none) and (pointer: coarse) {
   input:not([type=checkbox], [type=radio], [type=range], .recipe-title-input), select, textarea {

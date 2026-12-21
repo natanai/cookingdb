@@ -27,6 +27,7 @@ test('review transfers keyboard focus and returns it to editing', async ({ page 
   await userClick(review,'Review recipe');
   const back = page.getByRole('button',{name:'Back to editing',exact:true});
   await expect(back).toBeFocused();
+  await expect(page.locator('#preview-dietary-labels')).toBeEmpty();
   await back.press('Enter');
   await expect(page.locator('#review-panel')).toBeHidden();
   await expect(review).toBeFocused();
@@ -76,4 +77,16 @@ test('unavailable browser storage leaves authoring usable and reports unsaved wo
   await expect(page.locator('#draft-status')).toContainText('Not saved on this device');
   await userClick(page.getByRole('button',{name:'Review recipe',exact:true}),'Review recipe');
   await expect(page.locator('#review-panel')).toBeVisible();
+});
+
+test('review shows read-only dietary text for the ingredients entered', async ({ page }) => {
+  await page.goto('/add.html');
+  await page.locator('#title').fill('Carrots');
+  const row = page.locator('.ingredient-row').first();
+  await row.locator('.ingredient-name').fill('carrot');
+  await userClick(page.getByRole('option').filter({ hasText: /carrot/i }).first(), 'Catalog carrot');
+  await row.locator('.ingredient-amount').fill('2');
+  await userClick(page.getByRole('button', { name: 'Review recipe', exact: true }));
+  await expect(page.locator('#preview-dietary-labels')).toHaveText('Gluten-free · Egg-free · Dairy-free');
+  await expect(page.locator('#preview-shell input, #preview-shell button')).toHaveCount(0);
 });

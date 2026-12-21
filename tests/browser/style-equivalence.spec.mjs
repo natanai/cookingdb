@@ -39,11 +39,14 @@ for(const url of pages){
     if (url === 'index.html') {
       await expect(page.getByRole('searchbox')).toHaveCSS('font-family', /^"?Trebuchet MS"?,/);
     }
+    // Opening the editor disclosures scrolls the viewport. Capture the full document
+    // so a partial repaint cannot change the edge pixels of text in the scrolled form.
+    const capture = {fullPage:true, animations:'disabled', caret:'hide'};
     await replaceCSS(page,beforeCSS);
-    const screenshot=await page.screenshot({path:testInfo.outputPath('before-css.png'),animations:'disabled',caret:'hide'});
+    const screenshot=await page.screenshot({...capture, path:testInfo.outputPath('before-css.png')});
     const before=await snapshot(page);
     await replaceCSS(page,afterCSS);
-    const afterScreenshot=await page.screenshot({path:testInfo.outputPath('after-css.png'),animations:'disabled',caret:'hide'});
+    const afterScreenshot=await page.screenshot({...capture, path:testInfo.outputPath('after-css.png')});
     expect(await snapshot(page)).toEqual(before);
     await testInfo.attach('before-css', {body:screenshot,contentType:'image/png'});
     await testInfo.attach('after-css', {body:afterScreenshot,contentType:'image/png'});

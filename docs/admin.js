@@ -1,3 +1,4 @@
+import { categoryLabel } from './recipe-model.js';
 import { STORAGE_KEYS, readStoredText } from './browser-storage.js';
 import { siteBehavior } from './site-behavior.js';
 import {
@@ -201,7 +202,7 @@ function renderPending(payload) {
     if (categories.length) {
       const categoryLine = document.createElement('div');
       categoryLine.className = 'pending-recipe-categories';
-      categoryLine.textContent = categories.join(' · ');
+      categoryLine.textContent = categories.map(categoryLabel).join(' · ');
       main.appendChild(categoryLine);
     }
 

@@ -72,6 +72,14 @@ async function openRecipe(page, recipe) {
   await expect(page.locator('#ingredients-list li').first()).toBeVisible();
 }
 
+async function openAdjust(page) {
+  const toggle = page.getByRole('button', { name: 'Adjust', exact: true });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await userClick(toggle, 'Adjust');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#adjust-details')).toBeVisible();
+}
+
 test('batch multiplier updates the visible recipe and the print document together', async ({ page }) => {
   const recipe = findBatchFixture();
   expect(recipe, 'browser fixtures need a scalable published recipe').toBeTruthy();
@@ -81,6 +89,7 @@ test('batch multiplier updates the visible recipe and the print document togethe
   const printIngredient = page.locator('#print-ingredients-list li:not(.print-section-header)').first();
   const beforeLive = await liveIngredient.textContent();
   const beforePrint = await printIngredient.textContent();
+  await openAdjust(page);
   const multiplier = page.locator('#multiplier');
   const initial = Number(await multiplier.inputValue()) || 1;
 
@@ -100,6 +109,7 @@ test('Use what I have exposes the carrot count estimate and scales deterministic
   expect(fixture, 'browser fixtures need a published recipe containing carrots').toBeTruthy();
   await openRecipe(page, fixture.recipe);
 
+  await openAdjust(page);
   const multiplier = page.locator('#multiplier');
   const initial = await multiplier.inputValue();
 
@@ -119,12 +129,16 @@ test('Use what I have exposes the carrot count estimate and scales deterministic
   await expect(page.locator('#available-scale-active-text')).toContainText('carrot');
   await expect(multiplier).not.toHaveValue(initial);
 
+  await userClick(page.getByRole('button', { name: 'Adjust', exact: true }), 'Close Adjust');
+  await expect(page.locator('#ingredients-heading')).toContainText('×');
   await userClick(page.getByRole('button', { name: 'Reset', exact: true }), 'Reset available-ingredient scaling');
+  await expect(page.locator('#adjust-summary')).toBeFocused();
+  await expect(page.locator('#ingredients-heading')).toHaveText('Ingredients');
   await expect(page.locator('#available-scale-active')).toBeHidden();
   await expect(multiplier).toHaveValue(initial);
 });
 
-test('pan scaling is reachable through Adjust recipe and propagates to print', async ({ page }) => {
+test('pan scaling is reachable through Adjust and propagates to print', async ({ page }) => {
   const fixture = findPanFixture();
   expect(fixture, 'browser fixtures need a recipe with at least two meaningfully different pans').toBeTruthy();
 
@@ -141,7 +155,7 @@ test('pan scaling is reachable through Adjust recipe and propagates to print', a
   const beforeLive = await liveIngredient.textContent();
   const beforePrint = await printIngredient.textContent();
 
-  await userClick(page.locator('#adjust-summary'), 'Adjust recipe');
+  await openAdjust(page);
   await expect(page.locator('#pan-controls')).toBeVisible();
   await expect(page.locator('#pan-select')).toHaveValue(fixture.base.id);
   await page.locator('#pan-select').selectOption(fixture.alternative.id);
@@ -162,7 +176,7 @@ test('published substitution choices can be reached and change the rendered ingr
   expect(fixture, 'browser fixtures need a published recipe with a multi-option substitution').toBeTruthy();
   await openRecipe(page, fixture.recipe);
 
-  await userClick(page.locator('#adjust-summary'), 'Adjust recipe');
+  await openAdjust(page);
   const select = page.locator(`#swap-list select[data-token="${fixture.token}"]`);
   await expect(select).toBeVisible();
 
@@ -246,6 +260,7 @@ test('changing a combined unit updates individual steps, scaling and print toget
   await userClick(row.locator('summary'), 'Conversion details');
   await expect(row.locator('details div')).toBeVisible();
   await expect(row.locator('.cooking-check')).toHaveAttribute('aria-pressed', 'false');
+  await openAdjust(page);
   await userClick(page.getByRole('button', { name: 'Use what I have' }));
   await page.locator('#available-scale-ingredient').selectOption('lemon_juice');
   await expect(page.locator('#available-scale-ingredient option[value="lemon_juice_glaze"]')).toHaveCount(0);
@@ -264,13 +279,13 @@ test('a broth substitution does not inherit a check or claim the old ingredient 
   await userClick(page.getByRole('checkbox', { name: 'Cooking mode' }));
   const row = page.locator('#ingredients-list li').filter({ has: page.locator('[data-token="broth_choice"]') });
   await userClick(row.locator('.cooking-check'));
+  await openAdjust(page);
   await userClick(page.getByRole('button', { name: 'Use what I have' }));
   await page.locator('#available-scale-ingredient').selectOption('broth_choice');
   await page.locator('#available-scale-unit').selectOption('cup');
   await page.locator('#available-scale-amount').fill('3');
   await userClick(page.getByRole('button', { name: 'Scale recipe', exact: true }));
   await expect(page.locator('#available-scale-active')).toBeVisible();
-  await userClick(page.locator('#adjust-summary'), 'Adjust recipe');
   await page.locator('#swap-list select[data-token="broth_choice"]').selectOption({ index: 1 });
   await expect(row.locator('.cooking-check')).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('#available-scale-active')).toBeHidden();
@@ -294,13 +309,32 @@ test('taco nutrition includes the cheese and stays the same when display units c
   await expect(metrics).toHaveText(before, { useInnerText: true });
 });
 
+test('the printer stays beside a wrapped recipe name inside the title tab', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openRecipe(page, { id: 'anti-histamine-turkey-kale-sweet-potato-skillet' });
+  const tab = page.locator('.recipe-title-tab');
+  const title = tab.getByRole('heading', { level: 1 });
+  const print = tab.getByRole('button', { name: 'Print recipe', exact: true });
+  await expect(print).toBeInViewport({ ratio: 1 });
+  const name = await title.boundingBox();
+  const button = await print.boundingBox();
+  const edge = await tab.boundingBox();
+  expect(name.height).toBeGreaterThan(button.height);
+  expect(button.x).toBeGreaterThanOrEqual(name.x + name.width);
+  expect(button.x + button.width).toBeLessThanOrEqual(edge.x + edge.width);
+  expect(Math.abs(button.y + button.height / 2 - name.y - name.height / 2)).toBeLessThan(1);
+});
+
 test('print and notes are visible before opening nutrition, with shared preferences across pages', async ({page}) => {
   await page.goto('/recipe.html?id=blintzes');
-  const print = page.getByRole('button', {name: 'Print recipe', exact: true});
+  const tab = page.locator('.recipe-title-tab');
+  const print = tab.getByRole('button', {name: 'Print recipe', exact: true});
   await expect(print).toBeInViewport();
   await expect(print).toHaveText('');
   await expect(print.locator('svg[aria-hidden="true"]')).toBeVisible();
   const target = await print.boundingBox();
+  const title = await tab.getByRole('heading', { level: 1 }).boundingBox();
+  expect(Math.abs(target.x - title.x - title.width)).toBeLessThan(1);
   expect(target.width).toBeGreaterThanOrEqual(44);
   expect(target.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('#notes')).toBeVisible();
@@ -311,4 +345,82 @@ test('print and notes are visible before opening nutrition, with shared preferen
   await page.goto('/planner.html');
   await openDetails(page, 'Nutrition & settings');
   await expect(page.getByLabel('Daily calories')).toHaveValue('2450');
+});
+
+test('dietary text distinguishes a possible swap from the selected stew in the reader and print', async ({ page }) => {
+  await page.goto('/index.html');
+  const recipe = page.locator('#recipe-list a[href*="id=slow-cooker-beef-stew"]');
+  await expect(recipe.locator('.dietary-labels > span')).toHaveText(['Egg-free · Dairy-free', 'Gluten-free with a swap']);
+  const filters = page.locator('#refine-panel summary').first();
+  await userClick(filters, 'Filters');
+  await userClick(page.getByRole('checkbox', { name: 'Gluten-free', exact: true }));
+  await expect(recipe).toBeVisible();
+  await expect(page.locator('a[href*="id=baked-sweet-potatoes"]')).toHaveCount(0);
+  await userClick(filters, 'Filters');
+  await expect(page.locator('#refine-summary-state')).toHaveText('Gluten-free');
+  await userClick(recipe, 'Slow Cooker Beef Stew');
+  const status = page.locator('#dietary-labels');
+  await expect(status).toContainText('Gluten-free with a swap');
+  await expect(status.locator('input, button')).toHaveCount(0);
+  await openAdjust(page);
+  const sauce = page.locator('#swap-worcestershire');
+  await sauce.selectOption('omit');
+  const gluten = page.getByRole('checkbox', { name: 'Gluten-free', exact: true });
+  await userClick(gluten);
+  await expect(status).toHaveText('Gluten-free · Egg-free · Dairy-free');
+  await expect(sauce).toHaveValue('omit');
+  await expect(page.locator('#swap-flour')).toHaveValue('gf');
+  for (const list of ['#ingredients-list', '#steps-list', '#print-ingredients-list', '#print-steps-list']) {
+    await expect(page.locator(list)).toContainText('gluten-free flour blend');
+    await expect(page.locator(list)).not.toContainText('all-purpose flour');
+  }
+  await expect(page).toHaveURL(/gluten_free=1/);
+  await userClick(gluten);
+  await expect(page.locator('#swap-flour')).toHaveValue('wheat');
+  await expect(sauce).toHaveValue('omit');
+  await expect(status).toContainText('Gluten-free with a swap');
+  await page.locator('#swap-flour').selectOption('gf');
+  await expect(status).toHaveText('Gluten-free · Egg-free · Dairy-free');
+  await userClick(gluten);
+  await userClick(gluten);
+  await expect(page.locator('#swap-flour')).toHaveValue('gf');
+  await page.locator('#multiplier').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#adjust-details')).toBeHidden();
+  await expect(page.locator('#adjust-summary')).toBeFocused();
+});
+
+test('plain labels and Adjust fit beside a short tab and below a long one', async ({ page }) => {
+  await openRecipe(page, { id: 'apple-cider-brisket' });
+  await expect(page.locator('#dietary-labels')).toHaveText('Gluten-free · Egg-free · Dairy-free');
+  await expect(page.locator('#category-inline')).toHaveText('Mains · Family');
+  const filing = await page.locator('#category-inline').boundingBox();
+  const tab = await page.locator('.recipe-title-tab').boundingBox();
+  if (filing.x >= tab.x + tab.width) expect(filing.y).toBeLessThan(tab.y + tab.height);
+  else expect(filing.y).toBeGreaterThanOrEqual(tab.y + tab.height);
+  await openAdjust(page);
+  await expect(page.locator('#dietary-adjustments input')).toHaveCount(0);
+  await expect(page.locator('#available-scale-toggle')).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 680 });
+  await openRecipe(page, { id: 'weeknight-cheesy-baked-chipotle-chicken-tacos' });
+  const longTab = await page.locator('.recipe-title-tab').boundingBox();
+  expect((await page.locator('#category-inline').boundingBox()).y).toBeGreaterThanOrEqual(longTab.y + longTab.height);
+  await expect(page.locator('#category-inline')).toHaveText('Main Dishes · Tacos');
+  await expect(page.locator('#dietary-labels')).toContainText('Dairy-free with a swap');
+  await openAdjust(page);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test('multiple long substitutions stay within a narrow recipe card', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await openRecipe(page, { id: 'basic-roll-dough' });
+  await expect(page.locator('#adjust-summary')).toHaveCSS('white-space', 'nowrap');
+  await openAdjust(page);
+  for (const name of ['Gluten-free', 'Egg-free', 'Dairy-free']) {
+    await userClick(page.getByRole('checkbox', { name, exact: true }), name);
+  }
+  await expect(page.locator('#dietary-labels')).toHaveText('Gluten-free · Egg-free · Dairy-free');
+  await expect(page.locator('#ingredients-list')).toContainText('flax egg');
+  await expect(page.locator('#print-ingredients-list')).toContainText('xanthan gum');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -1,3 +1,4 @@
+import { dietaryAdjustments, renderDietaryControls, renderDietaryLabels } from './features/dietary.js';
 import { recipeRow, recipeRowParts } from './recipe-index.js';
 import { mountNutritionFields, renderNutritionTable } from './features/nutrition-fields.js';
 import { siteBehavior } from './site-behavior.js';
@@ -12,7 +13,6 @@ import {
   recipeDefaultCompatibility,
 } from './recipe-utils.js';
 import {
-  DIETARY_BADGES,
   formatKcal,
   formatNumber,
   getRecipeTitleParts,
@@ -374,18 +374,18 @@ function renderRecipeList() {
   }
 
   available.forEach((recipe) => {
-    const { row: li, flags: flagContainer } = recipeRow(recipe);
+    const { row: li, labels } = recipeRow(recipe);
     li.classList.add('planner-recipe-row');
     const alreadySelected = state.selections.has(recipe.id);
     const sharesIngredients = !alreadySelected && recipeSharesIngredients(recipe, selectedIngredients);
     if (sharesIngredients) {
       li.classList.add('is-shared-ingredient');
       const sharedBadge = document.createElement('span');
-      sharedBadge.className = 'recipe-flag planner-ingredient-flag';
+      sharedBadge.className = 'planner-ingredient-flag';
       sharedBadge.textContent = 'Shared';
       sharedBadge.title = 'Shares ingredients with your selected recipes';
       sharedBadge.setAttribute('aria-label', sharedBadge.title);
-      flagContainer.prepend(sharedBadge);
+      labels.prepend(sharedBadge);
     }
 
     const button = document.createElement('button');
@@ -444,7 +444,6 @@ function addRecipeSelection(recipe) {
     totalServings: batchSize * defaultServingsPerBatch,
     nutrition: null,
     mealType: getMealTypes()[0] || DEFAULT_MEAL_TYPES[0],
-    defaultCompatibility,
     restrictions: { ...defaultCompatibility },
     state: {
       multiplier: batchSize,
@@ -501,7 +500,7 @@ function renderSelections() {
     const header = document.createElement('summary');
     header.className = 'recipe-row-link planner-selected-summary';
 
-    const { title, flags: flagContainer } = recipeRowParts(selection.recipe);
+    const { description, labels } = recipeRowParts(selection.recipe, selection.state);
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
     removeBtn.className = 'icon-button remove-button';
@@ -513,13 +512,8 @@ function renderSelections() {
       removeRecipeSelection(selection.recipe.id);
     });
 
-    const actionWrap = document.createElement('span');
-    actionWrap.className = 'planner-selected-actions';
-    actionWrap.appendChild(flagContainer);
-    actionWrap.appendChild(removeBtn);
-
-    header.appendChild(title);
-    header.appendChild(actionWrap);
+    labels.setAttribute('aria-live', 'polite');
+    header.append(description, removeBtn);
 
     const body = document.createElement('div');
     body.className = 'planner-selected-body';
@@ -661,55 +655,17 @@ function renderSelections() {
     };
 
     const dietary = document.createElement('div');
-    dietary.className = 'planner-dietary';
-    const dietaryLabel = document.createElement('p');
-    dietaryLabel.className = 'planner-note';
-    dietaryLabel.textContent = 'Dietary adjustments';
-    dietary.appendChild(dietaryLabel);
-
-    const defaultCompatibility = selection.defaultCompatibility || {};
-    const defaultNotes = DIETARY_BADGES.filter((tag) => defaultCompatibility[tag.key]);
-    if (defaultNotes.length) {
-      const note = document.createElement('p');
-      note.className = 'planner-note';
-      note.textContent = defaultNotes
-        .map((tag) => tag.name)
-        .join(' • ');
-      note.textContent = 'By default: ' + note.textContent;
-      dietary.appendChild(note);
-    }
-
-    const dietaryOptions = document.createElement('div');
-    dietaryOptions.className = 'planner-dietary-options';
-
-    DIETARY_BADGES.forEach((tag) => {
-      const label = document.createElement('label');
-      label.className = 'planner-dietary-pill';
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.checked = selection.restrictions[tag.key];
-      const compatibility = selection.recipe.compatibility_possible?.[tag.key];
-      if (compatibility === false) {
-        input.disabled = true;
-        label.classList.add('is-disabled');
-        label.title = 'No alternative available for this restriction.';
-      }
-      input.addEventListener('change', () => {
-        selection.restrictions[tag.key] = input.checked;
-        selection.state.restrictions = selection.restrictions;
-        selection.state.selectedOptions = {};
-        updateIngredientsSummary();
-        renderRecipeList();
-        updateNutritionDisplay();
-      });
-      label.appendChild(input);
-      const span = document.createElement('span');
-      span.textContent = tag.short;
-      label.appendChild(span);
-      dietaryOptions.appendChild(label);
+    dietary.className = 'dietary-controls';
+    dietary.setAttribute('role', 'group');
+    dietary.setAttribute('aria-label', 'Dietary adjustments for ' + selection.recipe.title);
+    renderDietaryControls(dietary, dietaryAdjustments(selection.recipe), selection.restrictions, () => {
+      selection.state.restrictions = selection.restrictions;
+      selection.state.selectedOptions = {};
+      renderDietaryLabels(labels, selection.recipe, selection.state);
+      updateIngredientsSummary();
+      renderRecipeList();
+      updateNutritionDisplay();
     });
-
-    dietary.appendChild(dietaryOptions);
 
     nutritionBlock.appendChild(nutritionWarning);
     nutritionBlock.appendChild(estimateLine);
@@ -717,8 +673,8 @@ function renderSelections() {
 
     updateNutritionDisplay();
 
-    body.appendChild(controls);
     body.appendChild(dietary);
+    body.appendChild(controls);
     body.appendChild(nutritionBlock);
 
     details.appendChild(header);

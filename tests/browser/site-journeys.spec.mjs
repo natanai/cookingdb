@@ -90,6 +90,8 @@ test.describe('six-page browser smoke journeys', () => {
     await expect(page.locator('#recipe-title')).not.toHaveText('Recipe');
     await expect(page.locator('#ingredients-list li').first()).toBeVisible();
     await expect(page.locator('#steps-list li').first()).toBeVisible();
+    await expect(page.locator('#available-scale-toggle')).toBeHidden();
+    await userClick(page.getByRole('button', { name: 'Adjust', exact: true }));
     await expect(page.locator('#available-scale-toggle')).toBeVisible();
     expect(errors).toEqual([]);
   });

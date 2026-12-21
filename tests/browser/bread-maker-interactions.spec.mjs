@@ -7,6 +7,8 @@ test('Bread Maker personal journal can save, persist notes, reload, and delete a
   await page.goto('/bread-maker.html');
 
   await expect(page.locator('#bread-default-list li').first()).toBeVisible();
+  const veganBread = page.locator('#bread-default-list a[href*="id=bread-maker-gluten-free-vegan"]');
+  await expect(veganBread.locator('.dietary-labels')).toHaveText('Gluten-free · Egg-free · Dairy-free');
   await expect(page.locator('#bread-personal-list')).toContainText('No personal bread recipes yet');
 
   await page.locator('#personal-title').fill('Browser test loaf');

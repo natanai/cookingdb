@@ -2,7 +2,9 @@ import { recipeRow } from './recipe-index.js';
 import { STORAGE_KEYS, readStoredText, writeStoredText } from './browser-storage.js';
 import { siteBehavior } from './site-behavior.js';
 import { builtDataUrl } from './built-data.js';
-import { getRecipeTitleParts } from './recipe-model.js';
+import { DIETARY_OPTIONS } from './recipe-utils.js';
+import { renderDietaryControls } from './features/dietary.js';
+import { categoryLabel, getRecipeTitleParts } from './recipe-model.js';
 import { loadRecipeSummaries } from './recipe-repository.js';
 
 const HIDDEN_HOME_CATEGORIES = new Set(['Bread maker']);
@@ -216,21 +218,7 @@ function installWarmRecipeNavigation(link) {
   });
 }
 
-function recipeSummary(recipe) {
-  return {
-    id: recipe.id,
-    title: recipe.title,
-    byline: recipe.byline || '',
-    categories: recipe.categories || [],
-    family: recipe.family || '',
-    compatibility_possible: recipe.compatibility_possible || {
-      gluten_free: true,
-      egg_free: true,
-      dairy_free: true,
-    },
-    content_hash: recipe.content_hash,
-  };
-}
+const dietaryFilters = {};
 
 function recipeVisible(recipe, filters) {
   if (
@@ -256,19 +244,12 @@ function recipeVisible(recipe, filters) {
     if (!inTitle && !inCategories && !inFamily && !inByline) return false;
   }
 
-  const compatibility = recipe.compatibility_possible || {};
-  if (filters.gluten && !compatibility.gluten_free) return false;
-  if (filters.egg && !compatibility.egg_free) return false;
-  if (filters.dairy && !compatibility.dairy_free) return false;
-  return true;
+  return DIETARY_OPTIONS.every(({ key }) => !dietaryFilters[key] || recipe.compatibility_possible?.[key]);
 }
 
 function renderRecipes(recipes) {
   const listEl = document.getElementById('recipe-list');
   const filters = {
-    gluten: document.getElementById('filter-gluten').checked,
-    egg: document.getElementById('filter-egg').checked,
-    dairy: document.getElementById('filter-dairy').checked,
     query: document.getElementById('search-input')?.value.trim().toLowerCase() || '',
     category: selectedCategory,
   };
@@ -320,7 +301,7 @@ function renderCategoryPanel(recipes, onSelect) {
 
   const categories = ['all', ...uniqueCategories(recipes)];
   optionsContainer.replaceChildren();
-  currentLabel.textContent = selectedCategory === 'all' ? 'All recipes' : selectedCategory;
+  currentLabel.textContent = selectedCategory === 'all' ? 'All recipes' : categoryLabel(selectedCategory);
 
   categories.forEach((category) => {
     const button = document.createElement('button');
@@ -328,7 +309,7 @@ function renderCategoryPanel(recipes, onSelect) {
     button.className = 'category-option';
     button.dataset.category = category;
     button.setAttribute('aria-pressed', selectedCategory === category ? 'true' : 'false');
-    button.textContent = category === 'all' ? 'All recipes' : category;
+    button.textContent = category === 'all' ? 'All recipes' : categoryLabel(category);
     button.addEventListener('click', () => {
       selectedCategory = category;
       onSelect?.();
@@ -342,14 +323,11 @@ function updateRefineSummary() {
   const summary = document.getElementById('refine-summary-state');
   if (!summary) return;
 
-  const categoryLabel = document.getElementById('category-current')?.textContent?.trim() || 'All recipes';
-  const parts = selectedCategory === 'all' ? [] : [categoryLabel];
-  const dietary = [];
-  if (document.getElementById('filter-gluten')?.checked) dietary.push('GF');
-  if (document.getElementById('filter-egg')?.checked) dietary.push('EF');
-  if (document.getElementById('filter-dairy')?.checked) dietary.push('DF');
-  if (dietary.length) parts.push(dietary.join(' • '));
-  summary.textContent = parts.join(' • ');
+  const parts = selectedCategory === 'all' ? [] : [categoryLabel(selectedCategory)];
+  for (const { key, name } of DIETARY_OPTIONS) {
+    if (dietaryFilters[key]) parts.push(name);
+  }
+  summary.textContent = parts.join(' · ');
 }
 
 function refreshUI() {
@@ -370,13 +348,10 @@ function initRefinePanel() {
 }
 
 async function main() {
-  const built = await loadIndex();
-  recipeList = built.map(recipeSummary);
+  recipeList = await loadIndex();
 
   const update = () => refreshUI();
-  document.getElementById('filter-gluten').addEventListener('change', update);
-  document.getElementById('filter-egg').addEventListener('change', update);
-  document.getElementById('filter-dairy').addEventListener('change', update);
+  renderDietaryControls(document.getElementById('dietary-filters'), DIETARY_OPTIONS, dietaryFilters, update);
   document.getElementById('search-input').addEventListener('input', update);
 
   initRefinePanel();

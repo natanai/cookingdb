@@ -1,10 +1,20 @@
-import { recipeDefaultCompatibility } from './recipe-utils.js';
+import { recipeDefaultCompatibility, recipePossibleCompatibility } from './recipe-utils.js';
 
-export const DIETARY_BADGES = Object.freeze([
-  Object.freeze({ key: 'gluten_free', short: 'GF', name: 'Gluten-free' }),
-  Object.freeze({ key: 'egg_free', short: 'EF', name: 'Egg-free' }),
-  Object.freeze({ key: 'dairy_free', short: 'DF', name: 'Dairy-free' }),
-]);
+const dietaryCategory = /^(gluten|egg|dairy)[ -]free( option)?$/i;
+
+// Keep original category values for filtering and recipe exports.
+export function categoryLabel(category) {
+  return String(category).replace(dietaryCategory, (_, food, optional) =>
+    food[0].toUpperCase() + food.slice(1).toLowerCase() + '-free' + (optional ? ' with a swap' : '')
+  );
+}
+
+export function recipeFiling(recipe) {
+  const categories = (recipe.categories || []).filter(name =>
+    name && !dietaryCategory.test(name)
+  );
+  return [...new Set([...categories, recipe.family?.trim()].filter(Boolean))].join(' · ');
+}
 
 export function normalizeTitleKey(title) {
   return String(title || '')
@@ -125,7 +135,7 @@ export function normalizeRecipeEntry(entry) {
   const possibleCompatibility =
     maybe.compatibility_possible && typeof maybe.compatibility_possible === 'object'
       ? maybe.compatibility_possible
-      : defaultCompatibility;
+      : recipePossibleCompatibility(ingredients.byToken);
 
   return {
     ...maybe,

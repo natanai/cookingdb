@@ -44,6 +44,7 @@ const approvedHiddenStates = new Map([
   [
     'recipe.html',
     new Map([
+      ['adjust-details', 'Adjust opens the batch, available ingredient, swap and pan controls. Adjust or Escape closes them.'],
       ['multiplier-helper', 'Shown when batch-scaling state needs an explanatory status.'],
       ['recipe-data-warning', 'Shown only when the loaded recipe has a recoverable data warning.'],
       ['available-scale-panel', 'Shown after the user opens Use what I have.'],

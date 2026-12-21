@@ -17,52 +17,39 @@
 
   <div class="page-shell recipe-page-shell">
     <section class="recipe-heading" aria-labelledby="recipe-title">
-      <div class="title-line">
-        <h1 class="recipe-page-title" id="recipe-title">Recipe</h1>
-        <button class="icon-button" id="print-btn" type="button" aria-label="Print recipe" title="Print recipe">
-          <svg class="site-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1" />
-          </svg>
-        </button>
-      </div>
-      <div class="recipe-meta recipe-meta-primary">
-        <div class="dietary-badges" id="dietary-badges" aria-label="Dietary options"></div>
-        <span id="family-inline"></span>
-        <span id="category-inline"></span>
-        <span id="recipe-yield"></span>
-      </div>
-    </section>
-
-    <main>
-      <section class="ingredients-section">
-        <div class="ingredients-heading-row">
-          <h2 id="ingredients-heading">Ingredients</h2>
-          <div class="ingredient-heading-actions">
-            <label class="batch-compact" title="Batch multiplier">
-              <span aria-hidden="true">×</span>
-              <input
-                type="number"
-                id="multiplier"
-                step="any"
-                min="0.0001"
-                value="1"
-                aria-label="Batch multiplier"
-              />
-            </label>
-            <button
-              class="ingredient-scale-toggle"
-              id="available-scale-toggle"
-              type="button"
-              aria-expanded="false"
-              aria-controls="available-scale-panel"
-            >Use what I have</button>
+      <div class="recipe-title-row">
+        <div class="tab-edge">
+          <div class="recipe-title-tab">
+            <h1 class="recipe-page-title" id="recipe-title">Recipe</h1>
+            <button class="icon-button" id="print-btn" type="button" aria-label="Print recipe" title="Print recipe">
+              <svg class="site-nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6zM17 11h1" />
+              </svg>
+            </button>
           </div>
         </div>
-
+        <div class="recipe-filing"><span id="category-inline"></span><span id="recipe-yield"></span></div>
+      </div>
+      <div class="recipe-meta-primary">
+        <div id="dietary-labels" class="dietary-labels" aria-live="polite"></div>
+        <button type="button" id="adjust-summary" aria-expanded="false" aria-controls="adjust-details">Adjust</button>
+      </div>
+      <div class="adjust-panel" id="adjust-details" hidden>
+        <div class="batch-line">
+          <label class="batch-count">
+            Batches
+            <input type="number" id="multiplier" step="any" min="0.0001" value="1"
+              inputmode="decimal" aria-label="Batch multiplier" />
+          </label>
+          <button
+            class="ingredient-scale-toggle"
+            id="available-scale-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="available-scale-panel"
+          >Use what I have</button>
+        </div>
         <div class="control-note recipe-scaling-status" id="multiplier-helper" hidden></div>
-
-        <div class="callout warning" id="recipe-data-warning" role="status" hidden></div>
-
         <form class="ingredient-scale-panel" id="available-scale-panel" hidden>
           <div class="ingredient-scale-fields">
             <label>
@@ -92,26 +79,25 @@
           <p class="ingredient-scale-error" id="available-scale-error" role="alert" hidden></p>
         </form>
 
+        <div class="dietary-controls" id="dietary-adjustments" role="group" aria-label="Dietary adjustments"></div>
+        <div class="swap-list" id="swap-list"></div>
+        <div class="pan-controls" id="pan-controls" hidden>
+          <label>Pan size <select id="pan-select"></select></label>
+          <div class="control-note" id="pan-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <main>
+      <section class="ingredients-section">
+        <div class="callout warning" id="recipe-data-warning" role="status" hidden></div>
         <div class="ingredient-scale-active" id="available-scale-active" hidden>
           <span id="available-scale-active-text"></span>
           <button class="link-button" id="available-scale-reset" type="button">Reset</button>
         </div>
 
-        <div class="recipe-reading-controls">
-          <details class="adjust-details recipe-adjust-details" id="adjust-details">
-            <summary id="adjust-summary">Adjust recipe</summary>
-            <div class="adjust-panel">
-              <div class="swap-list" id="swap-list"></div>
-              <hr class="adjust-divider" id="adjust-divider" />
-              <div class="pan-controls" id="pan-controls" hidden>
-                <label>
-                  Pan size:
-                  <select id="pan-select"></select>
-                </label>
-                <div class="control-note" id="pan-note"></div>
-              </div>
-            </div>
-          </details>
+        <div class="ingredients-heading-row">
+          <h2 id="ingredients-heading">Ingredients</h2>
           <label class="cooking-mode"><input type="checkbox" id="cooking-mode-toggle" /> Cooking mode</label>
         </div>
         <button type="button" class="link-button" id="cooking-mode-reset" hidden>Reset progress</button>
