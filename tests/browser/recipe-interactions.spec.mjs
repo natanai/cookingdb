@@ -376,6 +376,26 @@ test('print and notes are visible before opening nutrition, with shared preferen
   await expect(page.getByLabel('Daily calories')).toHaveValue('2450');
 });
 
+test('the home list loads the original title font and sizes on both sides of 700px', async ({ page }) => {
+  await page.goto('/index.html');
+  const title = page.locator('#recipe-list .recipe-row-title-text').first();
+  const name = page.locator('#recipe-list .recipe-row-title-name').first();
+  await expect(title).toBeVisible();
+  await expect(title).toHaveCSS('font-family', /^"?Source Sans 3"?[,]/);
+  await expect(title).toHaveCSS('font-weight', '500');
+  await expect(name).toHaveCSS('font-weight', '400');
+  expect(await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].some(face => face.family.includes('Source Sans 3') && face.status === 'loaded');
+  })).toBe(true);
+
+  for (const [width, size] of [[393, 16], [700, 16], [701, 16.32], [1280, 16.32]]) {
+    await page.setViewportSize({ width, height: 655 });
+    expect(await title.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(size, 1);
+    expect(await name.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(size * .9, 1);
+  }
+});
+
 test('the cookbook keeps dietary markers beside the title on narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 655 });
   await page.goto('/index.html');

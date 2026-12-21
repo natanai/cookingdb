@@ -324,8 +324,13 @@ assert(
   'authoring and reading must use the same Steps language'
 );
 assert(
-  /h1, \.recipe-page-title, \.recipe-title-input\s*\{[^}]*var\(--serif\)/.test(css) && !/fonts\.googleapis|Source Serif|Source Sans/.test(css),
+  /h1, \.recipe-page-title, \.recipe-title-input\s*\{[^}]*var\(--serif\)/.test(css) && !/fonts\.googleapis|Source Serif/.test(css),
   'Use one local title face across reader, preview and editor'
+);
+assert(
+  /#recipe-list \.recipe-row-title\s*\{[^}]*"Source Sans 3"/.test(css) &&
+    css.includes('url("./fonts/source-sans-3.woff2")') && fs.existsSync(path.join(docsDir, 'fonts/source-sans-3.woff2')),
+  'The home recipe list uses the bundled Source Sans 3 font'
 );
 assert(
   /\.page-recipe #ingredients-list, \.page-recipe #steps-list,[^{]*\.ingredients-editor, \.steps-builder\s*\{[^}]*border: 1px solid var\(--border\)/.test(css),

@@ -105,6 +105,9 @@ A future feature should normally add or extend a feature module and consume exis
 
 All six templates use the shared header and one paper column in `styles.css`.
 Use local Palatino for recipe text and titles, with Arial for controls.
+Only the home recipe list uses [Source Sans 3](https://github.com/adobe-fonts/source-sans/tree/release/WOFF2/VF)
+from `docs/fonts`. Titles use weight 500 at 1rem through 700px and 1.02rem
+above that width. The name after the dash uses weight 400 at 90% of the title size.
 The planner's print window inherits the reading font from the page.
 Keep controls square, use thin rules for section boundaries,
 and reserve the warm paper surface for lists and the actual recipe. Keep the
