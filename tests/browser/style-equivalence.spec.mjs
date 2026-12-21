@@ -37,7 +37,7 @@ for(const url of pages){
     await expect(page.locator('body')).toHaveCSS('font-family', /^"?Palatino"?,/);
     await expect(page.locator('h1').first()).toHaveCSS('font-family', /^"?Palatino"?,/);
     if (url === 'index.html') {
-      await expect(page.getByRole('searchbox')).toHaveCSS('font-family', /^"?Trebuchet MS"?,/);
+      await expect(page.getByRole('searchbox')).toHaveCSS('font-family', /^"?Arial"?,/);
     }
     // Opening the editor disclosures scrolls the viewport. Capture the full document
     // so a partial repaint cannot change the edge pixels of text in the scrolled form.

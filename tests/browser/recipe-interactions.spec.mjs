@@ -309,6 +309,35 @@ test('taco nutrition includes the cheese and stays the same when display units c
   await expect(metrics).toHaveText(before, { useInnerText: true });
 });
 
+test('the turkey skillet tab leaves room for its category and joins the ingredients', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await openRecipe(page, { id: 'anti-histamine-turkey-kale-sweet-potato-skillet' });
+  const title = page.locator('#recipe-title');
+  const tab = await page.locator('.recipe-title-tab').boundingBox();
+  const category = page.locator('#category-inline');
+  await expect(category).toHaveText('Main Dishes');
+  const label = await category.boundingBox();
+  expect(label.x).toBeGreaterThanOrEqual(tab.x + tab.width);
+  expect(label.y + label.height).toBeLessThanOrEqual(tab.y + tab.height);
+  await expect(title).toHaveCSS('font-size', '17px');
+  await expect(page.locator('#ingredients-list')).toHaveCSS('font-size', '18px');
+
+  const ingredients = page.locator('.ingredients-section');
+  async function expectJoined(row) {
+    const above = await row.boundingBox();
+    const below = await ingredients.boundingBox();
+    expect(below.x).toBe(above.x);
+    expect(below.width).toBe(above.width);
+    expect(Math.abs(above.y + above.height - below.y)).toBeLessThan(1);
+    await expect(ingredients).toHaveCSS('border-top-width', '0px');
+    await expect(ingredients).toHaveCSS('border-left-width', '1px');
+    await expect(ingredients).toHaveCSS('background-color', await row.evaluate(el => getComputedStyle(el).backgroundColor));
+  }
+  await expectJoined(page.locator('.recipe-meta-primary'));
+  await openAdjust(page);
+  await expectJoined(page.locator('#adjust-details'));
+});
+
 test('the printer stays beside a wrapped recipe name inside the title tab', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openRecipe(page, { id: 'anti-histamine-turkey-kale-sweet-potato-skillet' });

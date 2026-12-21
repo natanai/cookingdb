@@ -104,7 +104,7 @@ A future feature should normally add or extend a feature module and consume exis
 ### 5. Presentation system
 
 All six templates use the shared header and one paper column in `styles.css`.
-Use local Palatino for recipe text and headings, with Trebuchet MS for controls.
+Use local Palatino for recipe text and titles, with Arial for controls.
 The planner's print window inherits the reading font from the page.
 Keep controls square, use thin rules for section boundaries,
 and reserve the warm paper surface for lists and the actual recipe. Keep the
@@ -118,7 +118,9 @@ existing navigation artwork and the cookbook's ruffle scrolling behavior.
   or a selection. The build includes both default and possible compatibility
   in the small index so the list needs no second data request.
 - The reader keeps scaling and substitutions under Adjust. Cooking mode
-  stays with Ingredients. The title and filing line wrap using CSS.
+  stays with Ingredients. In the reader and authoring review, the tab and
+  ingredients share one continuous paper edge. The title wraps within the tab
+  to leave room for the category on the right, using CSS before first paint.
 - The reader, editor and review share the same order. Keep title, yield and
   categories above ingredients and steps. Show any cook’s note below the steps.
   The reader keeps the outline "Print recipe" button inside the title tab,

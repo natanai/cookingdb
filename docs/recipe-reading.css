@@ -1,28 +1,9 @@
-.ingredients-heading-row {
-  margin-top: .73rem;
-  min-height: 44px;
-  padding-inline: 1rem;
-  background: var(--paper);
-  border: 1px solid var(--border);
-  border-bottom: none;
-  gap: 0 .65rem;
-}
-.page-recipe .ingredients-heading-row h2 { color: var(--text); }
-.cooking-mode { margin-left: auto; }
-.page-recipe #ingredients-list { padding-top: .1rem; border-top: none; }
 #cooking-mode-reset:not([hidden]) {
   display: block;
   width: 100%;
   text-align: right;
-  padding-right: 1rem;
   color: var(--accent);
-  border-inline: 1px solid var(--border);
-  background: var(--paper);
   font-size: .85rem;
-}
-@media (max-width: 680px) {
-  .ingredients-heading-row { padding-inline: .65rem; }
-  #cooking-mode-reset:not([hidden]) { padding-right: .65rem; }
 }
 
 #ingredients-list li:not(.section-header) {

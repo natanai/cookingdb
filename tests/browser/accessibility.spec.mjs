@@ -89,4 +89,10 @@ test('review shows read-only dietary text for the ingredients entered', async ({
   await userClick(page.getByRole('button', { name: 'Review recipe', exact: true }));
   await expect(page.locator('#preview-dietary-labels')).toHaveText('Gluten-free · Egg-free · Dairy-free');
   await expect(page.locator('#preview-shell input, #preview-shell button')).toHaveCount(0);
+  // Measure both edges together while the preview scrolls into view.
+  const gap = await page.locator('#preview-shell').evaluate(card =>
+    card.querySelector('.ingredients-section').getBoundingClientRect().top -
+    card.querySelector('.recipe-meta-primary').getBoundingClientRect().bottom
+  );
+  expect(Math.abs(gap)).toBeLessThan(1);
 });
