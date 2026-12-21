@@ -114,7 +114,8 @@ existing navigation artwork and the cookbook's ruffle scrolling behavior.
   and bread listings. The calling page supplies actions and navigation behavior.
 - The reader, editor and review share the same order. Keep title, yield and
   categories above ingredients and steps. Show any cook’s note below the steps.
-  The reader keeps an outline printer button named "Print recipe" beside the title.
+  The reader keeps the outline "Print recipe" button inside the title tab,
+  immediately to the right of the recipe name, even when the name wraps.
   `formatRecipeYield` uses only stated servings and the effective scale for
   preview, reader and print.
 - Use native disclosures named for their contents. Recipe nutrition follows the

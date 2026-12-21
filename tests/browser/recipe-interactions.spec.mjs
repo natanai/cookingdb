@@ -294,13 +294,32 @@ test('taco nutrition includes the cheese and stays the same when display units c
   await expect(metrics).toHaveText(before, { useInnerText: true });
 });
 
+test('the printer stays beside a wrapped recipe name inside the title tab', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openRecipe(page, { id: 'anti-histamine-turkey-kale-sweet-potato-skillet' });
+  const tab = page.locator('.recipe-title-tab');
+  const title = tab.getByRole('heading', { level: 1 });
+  const print = tab.getByRole('button', { name: 'Print recipe', exact: true });
+  await expect(print).toBeInViewport({ ratio: 1 });
+  const name = await title.boundingBox();
+  const button = await print.boundingBox();
+  const edge = await tab.boundingBox();
+  expect(name.height).toBeGreaterThan(button.height);
+  expect(button.x).toBeGreaterThanOrEqual(name.x + name.width);
+  expect(button.x + button.width).toBeLessThanOrEqual(edge.x + edge.width);
+  expect(Math.abs(button.y + button.height / 2 - name.y - name.height / 2)).toBeLessThan(1);
+});
+
 test('print and notes are visible before opening nutrition, with shared preferences across pages', async ({page}) => {
   await page.goto('/recipe.html?id=blintzes');
-  const print = page.getByRole('button', {name: 'Print recipe', exact: true});
+  const tab = page.locator('.recipe-title-tab');
+  const print = tab.getByRole('button', {name: 'Print recipe', exact: true});
   await expect(print).toBeInViewport();
   await expect(print).toHaveText('');
   await expect(print.locator('svg[aria-hidden="true"]')).toBeVisible();
   const target = await print.boundingBox();
+  const title = await tab.getByRole('heading', { level: 1 }).boundingBox();
+  expect(Math.abs(target.x - title.x - title.width)).toBeLessThan(1);
   expect(target.width).toBeGreaterThanOrEqual(44);
   expect(target.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('#notes')).toBeVisible();

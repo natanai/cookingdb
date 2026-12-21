@@ -214,7 +214,7 @@ summary:hover { text-decoration: underline; text-underline-offset: .16em; }
 }
 
 /* Search, filters, and the recipe index. */
-.filters, .title-line, .ingredients-heading-row, .ingredient-heading-actions,
+.filters, .ingredients-heading-row, .ingredient-heading-actions,
 .batch-compact, .review-toolbar, .personal-recipe-header, .pending-toolbar, .planner-section-heading {
   display: flex;
   align-items: center;
@@ -299,16 +299,42 @@ input.search-field {
 
 /* The reader, author and preview use the same title, paper and notes. */
 .page-recipe.recipe-is-loading .recipe-page-shell { visibility: hidden; }
-.title-line, .ingredients-heading-row, .review-toolbar, .personal-recipe-header, .pending-toolbar,
+.ingredients-heading-row, .review-toolbar, .personal-recipe-header, .pending-toolbar,
 .planner-section-heading { justify-content: space-between; }
-.title-line { align-items: flex-start; }
-.title-line h1 { min-width: 0; }
+/* The label and its print action share one paper edge, including on wrapped titles. */
+.recipe-title-tab {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: -1px;
+  padding: 1px 10px 0 .6rem;
+  background: var(--rule);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+}
+.recipe-title-tab::before {
+  content: "";
+  position: absolute;
+  inset: 1px 1px 0;
+  z-index: -1;
+  background: var(--paper);
+  clip-path: inherit;
+}
+.recipe-title-tab h1 {
+  min-width: 0;
+  padding-block: .35rem;
+  font-size: 1.25rem;
+  line-height: 1.24;
+  text-wrap: balance;
+}
 #print-btn {
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
-  margin: -.3rem -.5rem -.3rem 0;
+  outline-offset: -3px;
   color: var(--muted);
 }
 #print-btn svg { width: 1.375rem; height: 1.375rem; }
@@ -323,6 +349,15 @@ input.search-field {
   color: var(--muted);
 }
 .recipe-meta, .author-meta-strip { margin: .55rem 0 .8rem; }
+.recipe-meta-primary {
+  margin-top: 0;
+  padding: .5rem .6rem;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--border);
+  background: var(--paper);
+}
+.page-recipe main h2 { font: 1rem/1.35 var(--sans); color: var(--muted); }
+.page-recipe main :is(#ingredients-list, #steps-list) { font-size: 1.125rem; }
 .recipe-meta > span:empty { display: none; }
 .dietary-badges { gap: .3rem; }
 .diet-badge {
