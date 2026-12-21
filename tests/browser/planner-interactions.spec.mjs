@@ -69,3 +69,18 @@ test('doubling a recipe doubles its total without changing the per-serving colum
   expect(Math.abs(total - 2 * parseFloat(before[1]))).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
+
+test('a meal prep swap changes the plan labels and grocery list together', async ({ page }) => {
+  await page.goto('/planner.html');
+  await userClick(page.getByRole('button', { name: 'Add Slow Cooker Beef Stew to your plan' }));
+  const selected = page.locator('#selected-recipes summary');
+  await expect(selected).toContainText('Gluten-free with a swap');
+  await userClick(selected, 'Stew adjustments');
+  const gluten = page.getByRole('checkbox', { name: 'Gluten-free', exact: true });
+  await userClick(gluten);
+  await expect(selected.locator('.dietary-labels')).toHaveText('Gluten-free · Egg-free · Dairy-free');
+  await expect(page.locator('#ingredients-summary')).toContainText('gluten-free flour blend');
+  await userClick(gluten);
+  await expect(selected).toContainText('Gluten-free with a swap');
+  await expect(page.locator('#ingredients-summary')).toContainText('all-purpose flour');
+});

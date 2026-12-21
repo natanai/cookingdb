@@ -1,3 +1,5 @@
+import { categoryLabel } from './recipe-model.js';
+import { recipePossibleCompatibility } from './recipe-utils.js';
 import { readDraft, writeDraft, removeDraft } from './features/draft-store.js';
 import { renderPreview } from './features/authoring-preview.js';
 import { siteBehavior } from './site-behavior.js';
@@ -301,7 +303,7 @@ function syncCategoryOptions() {
   sortedCategories.forEach((cat) => {
     const opt = document.createElement('option');
     opt.value = cat;
-    opt.textContent = cat;
+    opt.textContent = categoryLabel(cat);
     opt.selected = previousSelection.has(cat) || pendingDraftCategories.includes(cat);
     categorySelectEl.appendChild(opt);
   });
@@ -1794,19 +1796,11 @@ function buildRecipeDraft() {
     issues.push(`Use each ingredient in the directions at least once: ${unusedTokens.join(', ')}.`);
   }
 
-  const compatibility = { gluten_free: true, egg_free: true, dairy_free: true };
   const ingredientSections = [];
   Object.values(ingredients).forEach((tokenData) => {
     if (tokenData.section && !ingredientSections.includes(tokenData.section)) {
       ingredientSections.push(tokenData.section);
     }
-    tokenData.options.forEach((opt) => {
-      ['gluten_free', 'egg_free', 'dairy_free'].forEach((key) => {
-        if (opt.dietary && opt.dietary[key] === false) {
-          compatibility[key] = false;
-        }
-      });
-    });
   });
 
   const recipe = {
@@ -1831,7 +1825,7 @@ function buildRecipeDraft() {
       ? panSizeCatalog.map((pan) => ({ ...pan, is_default: pan.id === defaultPan }))
       : [],
     default_pan: defaultPan || null,
-    compatibility_possible: compatibility,
+    compatibility_possible: recipePossibleCompatibility(ingredients),
     catalog_review_required: catalogReviewRequired,
   };
 

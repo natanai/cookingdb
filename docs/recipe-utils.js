@@ -1,11 +1,11 @@
 import { UNIT_CONVERSIONS, normalizeUnit, unitDefinition, convertUnitAmount } from './unit-conversions.js';
 export { UNIT_ALIASES, normalizeUnit, unitDefinition, convertUnitAmount } from './unit-conversions.js';
 
-export const DIETARY_TAGS = {
-  gluten_free: { positive: 'Gluten-free ready', negative: 'Contains gluten' },
-  egg_free: { positive: 'Egg-free friendly', negative: 'Contains egg' },
-  dairy_free: { positive: 'Dairy-free ready', negative: 'Contains dairy' },
-};
+export const DIETARY_OPTIONS = Object.freeze([
+  Object.freeze({ key: 'gluten_free', name: 'Gluten-free' }),
+  Object.freeze({ key: 'egg_free', name: 'Egg-free' }),
+  Object.freeze({ key: 'dairy_free', name: 'Dairy-free' }),
+]);
 
 export function restrictionsActive(prefs) {
   return prefs.gluten_free || prefs.egg_free || prefs.dairy_free;
@@ -340,17 +340,35 @@ export function defaultOptionForToken(token, recipe) {
   );
 }
 
+// The index and Add Recipe both use the catalog flags on actual ingredient options.
+// A substitute for one ingredient cannot compensate for another required ingredient.
+export function recipePossibleCompatibility(ingredients) {
+  const entries = Object.values(ingredients || {});
+  return Object.fromEntries(DIETARY_OPTIONS.map(({ key }) => [
+    key,
+    entries.length > 0 && entries.every(entry =>
+      entry.options.some(option => option.dietary?.[key] === true)
+    ),
+  ]));
+}
+
+export function recipeCompatibility(recipe, state) {
+  // Selection resolves dependencies and can write defaults. Keep that work local
+  // to the description so reading a label never changes the cook's choices.
+  const view = {
+    selectedOptions: { ...state?.selectedOptions },
+    restrictions: state?.restrictions || {},
+  };
+  const options = Object.keys(recipe.ingredients || {})
+    .filter(token => tokenAllowedByDependency(recipe.ingredients[token], recipe, view))
+    .map(token => selectOptionForToken(token, recipe, view));
+  return Object.fromEntries(DIETARY_OPTIONS.map(({ key }) => [
+    key, options.length > 0 && options.every(option => option?.dietary?.[key] === true),
+  ]));
+}
+
 export function recipeDefaultCompatibility(recipe) {
-  const restrictions = { gluten_free: true, egg_free: true, dairy_free: true };
-  Object.keys(recipe.ingredients || {}).forEach((token) => {
-    const option = defaultOptionForToken(token, recipe);
-    Object.keys(restrictions).forEach((restriction) => {
-      if (option?.dietary && option.dietary[restriction] === false) {
-        restrictions[restriction] = false;
-      }
-    });
-  });
-  return restrictions;
+  return recipeCompatibility(recipe);
 }
 
 export function dependencySatisfied(dependency, recipe, state) {

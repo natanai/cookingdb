@@ -1,37 +1,28 @@
-.recipe-reading-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.5rem;
-  margin-bottom: 0.3rem;
+.ingredients-heading-row {
+  margin-top: .73rem;
+  min-height: 44px;
+  padding-inline: 1rem;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  gap: 0 .65rem;
 }
-
-.recipe-reading-controls .recipe-adjust-details { flex: 1 1 auto; margin: 0; }
-.recipe-reading-controls .recipe-adjust-details[open] { flex-basis: 100%; }
-
-.cooking-mode {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 2rem;
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 0.88rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-#cooking-mode-toggle {
-  accent-color: var(--accent);
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-}
-
+.page-recipe .ingredients-heading-row h2 { color: var(--text); }
+.cooking-mode { margin-left: auto; }
+.page-recipe #ingredients-list { padding-top: .1rem; border-top: none; }
 #cooking-mode-reset:not([hidden]) {
   display: block;
-  margin: 0 0 0.5rem auto;
-  font-size: 0.85rem;
+  width: 100%;
+  text-align: right;
+  padding-right: 1rem;
+  color: var(--accent);
+  border-inline: 1px solid var(--border);
+  background: var(--paper);
+  font-size: .85rem;
+}
+@media (max-width: 680px) {
+  .ingredients-heading-row { padding-inline: .65rem; }
+  #cooking-mode-reset:not([hidden]) { padding-right: .65rem; }
 }
 
 #ingredients-list li:not(.section-header) {
@@ -116,5 +107,5 @@
 }
 
 @media print {
-  .recipe-reading-controls, #cooking-mode-reset, .cooking-check { display: none !important; }
+  .ingredients-heading-row, #cooking-mode-reset, .cooking-check { display: none !important; }
 }

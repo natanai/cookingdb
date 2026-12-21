@@ -1,11 +1,10 @@
+import { dietaryAdjustments, renderDietaryControls, renderDietaryLabels } from './features/dietary.js';
 import { mountNutritionFields, renderNutritionTable } from './features/nutrition-fields.js';
 import { readStoredText, writeStoredText } from './browser-storage.js';
 import { setupAvailableIngredientScaling, setupPanControls } from './features/recipe-scaling.js';
 import { siteBehavior } from './site-behavior.js';
 import {
   restrictionsActive,
-  recipeDefaultCompatibility,
-  hasNonCompliantAlternative,
   renderConsolidatedIngredientLines,
   renderStepLines,
   groupLinesBySection,
@@ -17,7 +16,7 @@ import {
   ingredientDisplay,
 } from './recipe-utils.js';
 import {
-  DIETARY_BADGES,
+  recipeFiling,
   formatKcal,
   formatRecipeYield,
   formatNumber,
@@ -48,97 +47,47 @@ function getRecipeIdFromQuery() {
   return params.get('id');
 }
 
-function getDietaryFromQuery() {
-  const params = new URLSearchParams(window.location.search);
-  const parseParam = (key) => (params.has(key) ? params.get(key) === '1' : undefined);
-  return {
-    gluten_free: parseParam('gluten_free'),
-    egg_free: parseParam('egg_free'),
-    dairy_free: parseParam('dairy_free'),
+function setupAdjustments(recipe, state, adjustments, rerender) {
+  const adjust = document.getElementById('adjust-summary');
+  const panel = document.getElementById('adjust-details');
+  const setOpen = (open) => {
+    panel.hidden = !open;
+    adjust.setAttribute('aria-expanded', String(open));
   };
-}
-
-function updateQueryFromState(state) {
-  const params = new URLSearchParams(window.location.search);
-  ['gluten_free', 'egg_free', 'dairy_free'].forEach((key) => {
-    const value = state.restrictions?.[key];
-    if (value) {
-      params.set(key, '1');
-    } else {
-      params.delete(key);
-    }
+  adjust.addEventListener('click', () => setOpen(panel.hidden));
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || event.defaultPrevented) return;
+    setOpen(false);
+    adjust.focus();
   });
 
-  const newUrl = `${window.location.pathname}?${params.toString()}`;
-  window.history.replaceState({}, '', newUrl);
-}
-
-function renderDietaryBadges(
-  container,
-  state,
-  defaultCompatibility,
-  compatibilityPossible,
-  restrictionCanRelax,
-  onChange
-) {
-  container.innerHTML = '';
-
-  DIETARY_BADGES.forEach(({ key, short, name }) => {
-    const possible = !!compatibilityPossible[key];
-    const ready = !!defaultCompatibility[key];
-
-    const status = !possible ? 'cannot' : ready ? 'ready' : 'can-become';
-    const lockedOn = ready && !restrictionCanRelax[key];
-
-    const label = document.createElement('label');
-    label.className = `diet-badge diet-badge--${status}`;
-    if (!possible) label.classList.add('is-disabled');
-    if (lockedOn) label.classList.add('is-locked');
-
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.checked = !!state.restrictions[key];
-    input.disabled = !possible || lockedOn;
-
-    input.addEventListener('change', () => {
-      state.restrictions[key] = input.checked;
-      if (typeof onChange === 'function') onChange();
-      updateQueryFromState(state);
-    });
-
-    const text = document.createElement('span');
-    text.className = 'diet-badge__text';
-    text.textContent = short;
-
-    const icon = document.createElement('span');
-    icon.className = 'diet-badge__icon';
-    icon.setAttribute('aria-hidden', 'true');
-
-    if (!possible) {
-      label.title = `${name}: no known swaps available`;
-    } else if (ready) {
-      label.title = lockedOn
-        ? `${name}: already meets (always)`
-        : `${name}: already meets (click to allow non-${name.toLowerCase()})`;
-    } else {
-      label.title = `${name}: click to apply swaps`;
-    }
-
-    label.appendChild(input);
-    label.appendChild(text);
-    label.appendChild(icon);
-    container.appendChild(label);
+  setupPanControls(recipe, state, rerender);
+  // Keep explicit choices separate from automatic swaps. Turning off a
+  // restriction restores the last choice, or the original recipe.
+  const manualChoices = {};
+  const refreshChoices = () => buildChoiceControls(recipe, state, (token, value) => {
+    manualChoices[token] = value;
+    rerender();
   });
+  refreshChoices();
+  renderDietaryControls(
+    document.getElementById('dietary-adjustments'),
+    adjustments,
+    state.restrictions,
+    (key, enabled) => {
+      state.selectedOptions = { ...manualChoices };
+      const url = new URL(window.location.href);
+      if (enabled === recipe.compatibility_default[key]) url.searchParams.delete(key);
+      else url.searchParams.set(key, enabled ? '1' : '0');
+      window.history.replaceState(window.history.state, '', url);
+      refreshChoices();
+      rerender();
+    }
+  );
 }
-
 
 function buildChoiceControls(recipe, state, onChange) {
   const swapList = document.getElementById('swap-list');
-  const adjustDetails = document.getElementById('adjust-details');
-  const adjustSummary = document.getElementById('adjust-summary');
-
-  if (!swapList || !adjustDetails || !adjustSummary) return;
-
   const choices = recipe?.choices && typeof recipe.choices === 'object' ? recipe.choices : {};
   const ingredients = recipe?.ingredients && typeof recipe.ingredients === 'object' ? recipe.ingredients : {};
 
@@ -147,28 +96,23 @@ function buildChoiceControls(recipe, state, onChange) {
     return selectable.length >= 2;
   });
 
-  swapList.innerHTML = '';
-
-  if (!adjustDetails.dataset.initialized) {
-    adjustDetails.open = false;
-    adjustDetails.dataset.initialized = 'true';
-  }
+  swapList.replaceChildren();
 
   const createChoiceGroup = ([token, choice]) => {
     const tokenData = ingredients[token];
     const selectable = tokenData?.options?.filter((opt) => opt.option) || [];
-    if (selectable.length < 2) return null;
 
     const row = document.createElement('div');
     row.className = 'swap-row';
 
-    const label = document.createElement('span');
+    const label = document.createElement('label');
     label.className = 'swap-label';
-    label.textContent = `Swap ${choice?.label || token}`;
+    label.textContent = choice?.label || token;
 
     const select = document.createElement('select');
     select.dataset.token = token;
-    select.setAttribute('aria-label', label.textContent);
+    select.id = 'swap-' + token;
+    label.htmlFor = select.id;
     select.title = 'Choose which ingredient to use. This updates ingredients and steps.';
 
     const preferred = selectOptionForToken(token, recipe, state);
@@ -187,7 +131,7 @@ function buildChoiceControls(recipe, state, onChange) {
 
     select.addEventListener('change', () => {
       state.selectedOptions[token] = select.value;
-      onChange();
+      onChange(token, select.value);
     });
 
     if (preferred?.option) {
@@ -199,16 +143,7 @@ function buildChoiceControls(recipe, state, onChange) {
     return row;
   };
 
-  let renderedGroups = 0;
-  choiceEntries.forEach((entry) => {
-    const group = createChoiceGroup(entry);
-    if (group) {
-      renderedGroups += 1;
-      swapList.appendChild(group);
-    }
-  });
-
-  return { hasSwapAdjustments: renderedGroups > 0, swapGroupCount: renderedGroups };
+  choiceEntries.forEach((entry) => swapList.append(createChoiceGroup(entry)));
 }
 
 function loadCookingProgress(key) {
@@ -502,9 +437,8 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
 
   const titleEl = document.getElementById('recipe-title');
   const notesEl = document.getElementById('notes');
-  const familyInline = document.getElementById('family-inline');
-  const categoryInline = document.getElementById('category-inline');
-  const dietaryBadges = document.getElementById('dietary-badges');
+  const labels = document.getElementById('dietary-labels');
+  document.getElementById('category-inline').textContent = recipeFiling(recipe);
   const multiplierInput = document.getElementById('multiplier');
   const multiplierHelper = document.getElementById('multiplier-helper');
   const recipeDataWarning = document.getElementById('recipe-data-warning');
@@ -522,24 +456,13 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   const nutritionServingsInput = document.getElementById('nutrition-servings-input');
   const nutritionMealTypeSelect = document.getElementById('nutrition-meal-type');
 
-  const defaultCompatibility = recipeDefaultCompatibility(recipe);
-  const compatibilityPossible = recipe.compatibility_possible || {};
-  const queryRestrictions = getDietaryFromQuery();
-
   const hasDetails = recipeHasDetails(recipe);
-
-  const restrictionCanRelax = {
-    gluten_free: hasNonCompliantAlternative(recipe, 'gluten_free'),
-    egg_free: hasNonCompliantAlternative(recipe, 'egg_free'),
-    dairy_free: hasNonCompliantAlternative(recipe, 'dairy_free'),
-  };
-
-  const resolveRestriction = (restrictionKey) => {
-    if (defaultCompatibility[restrictionKey] && !restrictionCanRelax[restrictionKey]) return true;
-    const queryValue = queryRestrictions[restrictionKey];
-    if (queryValue !== undefined) return queryValue;
-    return defaultCompatibility[restrictionKey];
-  };
+  const params = new URLSearchParams(window.location.search);
+  const restrictions = { ...recipe.compatibility_default };
+  const adjustments = dietaryAdjustments(recipe, { manualSwaps: true });
+  for (const { key } of adjustments) {
+    if (params.has(key)) restrictions[key] = params.get(key) === '1';
+  }
 
   const dataWarnings = [];
   const portionState = dataLoadState(ingredientPortions);
@@ -581,11 +504,7 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     recipeIndex: recipe.recipeIndex || null,
     ingredientPortions,
     ingredientUnitFactors,
-    restrictions: {
-      gluten_free: compatibilityPossible.gluten_free ? resolveRestriction('gluten_free') : false,
-      egg_free: compatibilityPossible.egg_free ? resolveRestriction('egg_free') : false,
-      dairy_free: compatibilityPossible.dairy_free ? resolveRestriction('dairy_free') : false,
-    },
+    restrictions,
   };
 
   if (nutritionCoverageBanner && nutritionCoverage?.missing_count) {
@@ -595,10 +514,6 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   }
 
   if (multiplierInput) multiplierInput.value = state.multiplier;
-
-  if (ingredientsHeading) {
-    ingredientsHeading.textContent = hasDetails ? 'Ingredients' : 'Ingredients (pending)';
-  }
 
   const noteText = typeof recipe.notes === 'string' ? recipe.notes.trim() : '';
   if (noteSection) noteSection.hidden = !noteText;
@@ -610,21 +525,6 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     warning.textContent =
       'This inbox recipe is missing ingredients or steps. Pull the inbox again later to load the full details.';
     heading.append(warning);
-  }
-
-  if (familyInline) {
-    const familyName = (recipe.family || '').trim();
-    if (familyName) {
-      familyInline.textContent = `Family: ${familyName}`;
-      familyInline.style.display = '';
-    } else {
-      familyInline.style.display = 'none';
-    }
-  }
-
-  if (categoryInline) {
-    const categories = Array.isArray(recipe.categories) ? recipe.categories.filter(Boolean) : [];
-    categoryInline.textContent = categories.join(' • ');
   }
 
   const nutritionSettings = loadNutritionSettings(recipe.nutritionPolicy);
@@ -797,7 +697,13 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
   const rerender = () => {
     const base = Number(recipe.default_base) || 1;
     state.multiplier = multiplierInput ? Number(multiplierInput.value) || base : base;
-    yieldLabel.textContent = formatRecipeYield(recipe, getEffectiveMultiplier(state));
+    const effective = getEffectiveMultiplier(state);
+    yieldLabel.textContent = formatRecipeYield(recipe, effective);
+    const scaled = Math.abs(effective - 1) > 0.0001;
+    ingredientsHeading.textContent = hasDetails
+      ? 'Ingredients' + (scaled ? ' · ' + formatNumber(effective, { maximumFractionDigits: 4 }) + '×' : '')
+      : 'Ingredients (pending)';
+    renderDietaryLabels(labels, recipe, state);
     renderIngredientsList(recipe, state, rerender);
     renderSteps(recipe, state);
     renderPrintRecipe(recipe, state);
@@ -824,63 +730,7 @@ function renderRecipe(recipeInput, nutritionPolicy, nutritionGuidelines, ingredi
     renderSteps(recipe, state);
   });
 
-  const syncSelections = () => {
-    const choices = recipe?.choices && typeof recipe.choices === 'object' ? recipe.choices : {};
-    Object.keys(choices).forEach((token) => selectOptionForToken(token, recipe, state));
-  };
-
-  const handleRestrictionChange = () => {
-    syncSelections();
-    buildChoiceControls(recipe, state, rerender);
-    rerender();
-  };
-
-  const refreshDietaryBadges = () => {
-    if (!dietaryBadges) return;
-    renderDietaryBadges(
-      dietaryBadges,
-      state,
-      defaultCompatibility,
-      compatibilityPossible,
-      restrictionCanRelax,
-      () => {
-        handleRestrictionChange();
-        refreshDietaryBadges();
-      }
-    );
-  };
-
-  const hasPanAdjustments = setupPanControls(recipe, state, rerender);
-  syncSelections();
-  const swapResult = buildChoiceControls(recipe, state, rerender) || {
-    hasSwapAdjustments: false,
-    swapGroupCount: 0,
-  };
-  refreshDietaryBadges();
-
-  const adjustSummary = document.getElementById('adjust-summary');
-  const adjustDetails = document.getElementById('adjust-details');
-  const adjustDivider = document.getElementById('adjust-divider');
-
-  if (!hasPanAdjustments && !swapResult.hasSwapAdjustments) {
-    if (adjustDetails) adjustDetails.remove();
-  } else {
-    if (adjustSummary) {
-      adjustSummary.textContent = swapResult.swapGroupCount
-        ? `Adjust recipe (${swapResult.swapGroupCount})`
-        : 'Adjust recipe';
-    }
-
-    if (adjustDetails && !adjustDetails.dataset.initialized) {
-      adjustDetails.open = false;
-      adjustDetails.dataset.initialized = 'true';
-    }
-
-    if (adjustDivider) {
-      adjustDivider.hidden = !(hasPanAdjustments && swapResult.hasSwapAdjustments);
-    }
-  }
-
+  setupAdjustments(recipe, state, adjustments, rerender);
   refreshAvailableScaling = setupAvailableIngredientScaling(
     recipe,
     state,

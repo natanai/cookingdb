@@ -1,3 +1,4 @@
+import { recipeDefaultCompatibility, recipePossibleCompatibility } from '../docs/recipe-utils.js';
 import { parseRatioToNumber, selectNutritionVariant, selectVariantWithFactor, selectVariantWithPortion, buildIngredientNutritionVariantsFromCatalog, buildIngredientUnitFactorsFromCatalog, buildIngredientPortionsFromCatalog, selectDefaultOption, generateNutritionCoverageReport, coverageReportCSV } from './lib/nutrition-coverage.mjs';
 import { parseCSV, parseCSVFile } from './lib/csv.mjs';
 import fs from 'fs';
@@ -215,33 +216,6 @@ function ingredientCompatible(flags, restriction) {
 
 function parseBoolean(value) {
   return ['true', '1', 'yes', 'y', 'on'].includes(String(value || '').trim().toLowerCase());
-}
-
-function computeCompatibility(ingredients, catalog) {
-  const restrictions = ['gluten_free', 'egg_free', 'dairy_free'];
-  const result = { gluten_free: true, egg_free: true, dairy_free: true };
-
-  for (const restriction of restrictions) {
-    for (const tokenData of Object.values(ingredients)) {
-      if (tokenData.isChoice) {
-        const compatibleOption = tokenData.options.some((opt) =>
-          ingredientCompatible(catalog.get(opt.ingredient_id), restriction)
-        );
-        if (!compatibleOption) {
-          result[restriction] = false;
-          break;
-        }
-      } else {
-        const flags = catalog.get(tokenData.options[0].ingredient_id);
-        if (!ingredientCompatible(flags, restriction)) {
-          result[restriction] = false;
-          break;
-        }
-      }
-    }
-  }
-
-  return result;
 }
 
 function computeNutritionEstimate(
@@ -494,7 +468,7 @@ async function build() {
       }
     }
 
-    const compatibility = computeCompatibility(ingredients, catalog);
+    const compatibility = recipePossibleCompatibility(ingredients);
     const metaServingsPerBatchRaw = Number(meta.servings_per_batch);
     const metaServingsPerBatch =
       Number.isFinite(metaServingsPerBatchRaw) && metaServingsPerBatchRaw > 0 ? metaServingsPerBatchRaw : null;
@@ -545,6 +519,7 @@ async function build() {
       byline: meta.byline || '',
       categories: parseCategories(meta.categories),
       family: meta.family || '',
+      compatibility_default: recipeDefaultCompatibility({ ingredients, choices }),
       compatibility_possible: compatibility,
     });
   }

@@ -342,7 +342,8 @@ export function setupAvailableIngredientScaling(recipe, state, multiplierInput, 
     }
 
     rerender();
-    toggle.focus();
+    const returnTarget = toggle.closest('[hidden]') ? document.getElementById('adjust-summary') : toggle;
+    returnTarget.focus();
   });
 
   refresh();
