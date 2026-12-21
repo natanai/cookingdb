@@ -112,8 +112,10 @@ existing navigation artwork and the cookbook's ruffle scrolling behavior.
 
 - `recipe-index.js` owns titles and bylines for cookbook, meal prep and bread
   listings. The calling page supplies actions and navigation behavior.
-- `features/dietary.js` renders the full dietary names across listings, the
-  reader, the planner and authoring review. Plain text describes the selected
+- `features/dietary.js` uses GF, EF and DF only on the home list. An asterisk
+  marks a required swap. Keep the full meanings available to screen readers
+  and in Filters. The other listings, reader, planner and authoring review
+  use full dietary names. Plain text describes the selected
   ingredients. A swap note identifies alternatives. Checkboxes change a filter
   or a selection. The build includes both default and possible compatibility
   in the small index so the list needs no second data request.

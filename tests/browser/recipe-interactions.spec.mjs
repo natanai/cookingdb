@@ -376,12 +376,40 @@ test('print and notes are visible before opening nutrition, with shared preferen
   await expect(page.getByLabel('Daily calories')).toHaveValue('2450');
 });
 
+test('the cookbook keeps dietary markers beside the title on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 655 });
+  await page.goto('/index.html');
+  const row = id => page.locator(`#recipe-list a[href="recipe.html?id=${id}"]`);
+  const codes = id => row(id).locator('.dietary-markers [aria-hidden="true"]');
+  await expect(codes('apple-cider-brisket')).toHaveText('GF · EF · DF');
+  await expect(codes('baked-sweet-potatoes')).toHaveText('EF');
+  await expect(codes('basic-roll-dough')).toHaveText('GF* · EF* · DF*');
+  await expect(row('apple-cider-brisket')).toHaveAccessibleName('Apple Cider Brisket Gluten-free · Egg-free · Dairy-free');
+  await expect(page.locator('#recipe-list .dietary-labels')).toHaveCount(0);
+  expect((await row('apple-cider-brisket').boundingBox()).height).toBeLessThanOrEqual(40);
+
+  for (const width of [393, 320]) {
+    await page.setViewportSize({ width, height: 655 });
+    const overlaps = await page.locator('#recipe-list .dietary-markers:not(:empty)').evaluateAll(markers =>
+      markers.filter(marker => {
+        const title = marker.previousElementSibling.getBoundingClientRect();
+        const box = marker.getBoundingClientRect();
+        return box.left < title.right || box.right > innerWidth ||
+          box.top >= title.bottom || box.bottom <= title.top;
+      }).map(marker => marker.previousElementSibling.textContent)
+    );
+    expect(overlaps).toEqual([]);
+  }
+});
+
 test('dietary text distinguishes a possible swap from the selected stew in the reader and print', async ({ page }) => {
   await page.goto('/index.html');
   const recipe = page.locator('#recipe-list a[href*="id=slow-cooker-beef-stew"]');
-  await expect(recipe.locator('.dietary-labels > span')).toHaveText(['Egg-free · Dairy-free', 'Gluten-free with a swap']);
+  await expect(recipe.locator('.dietary-markers [aria-hidden="true"]')).toHaveText('GF* · EF · DF');
+  await expect(recipe).toHaveAccessibleName(/Gluten-free with a swap/);
   const filters = page.locator('#refine-panel summary').first();
   await userClick(filters, 'Filters');
+  await expect(page.getByText('* Requires an ingredient swap', { exact: true })).toBeVisible();
   await userClick(page.getByRole('checkbox', { name: 'Gluten-free', exact: true }));
   await expect(recipe).toBeVisible();
   await expect(page.locator('a[href*="id=baked-sweet-potatoes"]')).toHaveCount(0);

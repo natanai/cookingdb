@@ -288,6 +288,24 @@ input.search-field {
 .recipe-row-title { flex: 1; min-width: 0; }
 .recipe-row-title-name { color: var(--muted); font-size: .92em; font-weight: normal; }
 .recipe-row-description { flex: 1; }
+#recipe-list .recipe-row-link {
+  min-height: 2.25rem;
+  padding-block: .32rem;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+#recipe-list .recipe-row-description {
+  flex-direction: row;
+  align-items: center;
+  gap: .45rem;
+}
+.dietary-markers {
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font: .75rem/1.3 var(--sans);
+}
+.dietary-markers:empty { display: none; }
 .recipe-row-description .dietary-labels { max-width: 53%; text-align: right; }
 .dietary-labels {
   min-width: 0;

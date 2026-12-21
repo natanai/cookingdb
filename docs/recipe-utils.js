@@ -2,9 +2,9 @@ import { UNIT_CONVERSIONS, normalizeUnit, unitDefinition, convertUnitAmount } fr
 export { UNIT_ALIASES, normalizeUnit, unitDefinition, convertUnitAmount } from './unit-conversions.js';
 
 export const DIETARY_OPTIONS = Object.freeze([
-  Object.freeze({ key: 'gluten_free', name: 'Gluten-free' }),
-  Object.freeze({ key: 'egg_free', name: 'Egg-free' }),
-  Object.freeze({ key: 'dairy_free', name: 'Dairy-free' }),
+  Object.freeze({ key: 'gluten_free', name: 'Gluten-free', short: 'GF' }),
+  Object.freeze({ key: 'egg_free', name: 'Egg-free', short: 'EF' }),
+  Object.freeze({ key: 'dairy_free', name: 'Dairy-free', short: 'DF' }),
 ]);
 
 export function restrictionsActive(prefs) {

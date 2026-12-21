@@ -7,14 +7,33 @@ import {
 
 // Summaries use the small index. Open recipes and meal plans describe the
 // current ingredients, even when someone picked a substitute by hand.
-export function renderDietaryLabels(container, recipe, state) {
+function dietaryEntries(recipe, state) {
   const current = state ? recipeCompatibility(recipe, state) : recipe.compatibility_default;
-  const ready = [];
-  const swaps = [];
-  for (const { key, name } of DIETARY_OPTIONS) {
-    if (current?.[key]) ready.push(name);
-    else if (current?.[key] === false && recipe.compatibility_possible?.[key]) swaps.push(name);
+  const entries = [];
+  for (const { key, name, short } of DIETARY_OPTIONS) {
+    const swap = current?.[key] === false && recipe.compatibility_possible?.[key];
+    if (current?.[key] || swap) entries.push({ name, short, swap });
   }
+  return entries;
+}
+
+export function renderDietaryMarkers(container, recipe) {
+  const entries = dietaryEntries(recipe);
+  if (!entries.length) return;
+  const codes = document.createElement('span');
+  codes.setAttribute('aria-hidden', 'true');
+  codes.textContent = entries.map(({ short, swap }) => swap ? short + '*' : short).join(' · ');
+  const words = document.createElement('span');
+  words.className = 'sr-only';
+  words.textContent = entries.map(({ name, swap }) => swap ? name + ' with a swap' : name).join(' · ');
+  container.title = words.textContent;
+  container.replaceChildren(codes, words);
+}
+
+export function renderDietaryLabels(container, recipe, state) {
+  const entries = dietaryEntries(recipe, state);
+  const ready = entries.filter(entry => !entry.swap).map(entry => entry.name);
+  const swaps = entries.filter(entry => entry.swap).map(entry => entry.name);
 
   const lines = [];
   if (ready.length) {
