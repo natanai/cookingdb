@@ -105,6 +105,9 @@ A future feature should normally add or extend a feature module and consume exis
 
 All six templates use the shared header and one paper column in `styles.css`.
 Use local Palatino for recipe text and titles, with Arial for controls.
+Only the home recipe list uses [Source Sans 3](https://github.com/adobe-fonts/source-sans/tree/release/WOFF2/VF)
+from `docs/fonts`. Titles use weight 500 at 1rem through 700px and 1.02rem
+above that width. The name after the dash uses weight 400 at 90% of the title size.
 The planner's print window inherits the reading font from the page.
 Keep controls square, use thin rules for section boundaries,
 and reserve the warm paper surface for lists and the actual recipe. Keep the
@@ -112,8 +115,10 @@ existing navigation artwork and the cookbook's ruffle scrolling behavior.
 
 - `recipe-index.js` owns titles and bylines for cookbook, meal prep and bread
   listings. The calling page supplies actions and navigation behavior.
-- `features/dietary.js` renders the full dietary names across listings, the
-  reader, the planner and authoring review. Plain text describes the selected
+- `features/dietary.js` uses GF, EF and DF only on the home list. An asterisk
+  marks a required swap. Keep the full meanings available to screen readers
+  and in Filters. The other listings, reader, planner and authoring review
+  use full dietary names. Plain text describes the selected
   ingredients. A swap note identifies alternatives. Checkboxes change a filter
   or a selection. The build includes both default and possible compatibility
   in the small index so the list needs no second data request.

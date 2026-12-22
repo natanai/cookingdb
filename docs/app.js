@@ -274,7 +274,7 @@ function renderRecipes(recipes) {
   }
 
   visible.forEach((recipe) => {
-    const { row: li, link } = recipeRow(recipe);
+    const { row: li, link } = recipeRow(recipe, { compact: true });
     siteBehavior.installPressFeedback(link);
     installWarmRecipeNavigation(link);
     listEl.appendChild(li);

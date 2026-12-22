@@ -1,4 +1,12 @@
 /* One document column, warm paper, local type. */
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("./fonts/source-sans-3.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 900;
+  font-display: swap;
+}
+
 :root {
   --text: #251c14;
   --muted: #65574a;
@@ -288,6 +296,32 @@ input.search-field {
 .recipe-row-title { flex: 1; min-width: 0; }
 .recipe-row-title-name { color: var(--muted); font-size: .92em; font-weight: normal; }
 .recipe-row-description { flex: 1; }
+#recipe-list .recipe-row-link {
+  min-height: 2.25rem;
+  padding-block: .32rem;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+#recipe-list .recipe-row-description {
+  flex-direction: row;
+  align-items: center;
+  gap: .45rem;
+}
+#recipe-list .recipe-row-title {
+  font: 500 1.02rem/1.3 "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  letter-spacing: 0;
+}
+#recipe-list .recipe-row-title-name { font-size: .9em; }
+@media (max-width: 700px) {
+  #recipe-list .recipe-row-title { font-size: 1rem; }
+}
+.dietary-markers {
+  flex: none;
+  white-space: nowrap;
+  color: var(--muted);
+  font: .75rem/1.3 var(--sans);
+}
+.dietary-markers:empty { display: none; }
 .recipe-row-description .dietary-labels { max-width: 53%; text-align: right; }
 .dietary-labels {
   min-width: 0;
