@@ -1,9 +1,10 @@
 token,option,display,ratio,unit,ingredient_id,prep
-asparagus,,asparagus,1,bunch,asparagus,
-potatoes,,red potatoes,4,count,potato,
+asparagus,,asparagus,1,bunch,asparagus,chopped
+potatoes,,red potatoes,4,count,potato,cubed
 carrots,,carrots,2,count,carrot,sliced
-green_pepper,,green bell pepper,1,count,green-pepper,
-yellow_onion,,yellow onion,1/2,count,onion,
-sausage,,smoked sausage,14,oz,sausage,
+green_pepper,,green bell pepper,1,count,green-pepper,diced
+yellow_onion,,yellow onion,1/2,count,onion,diced
+sausage,,smoked sausage,14,oz,sausage,sliced
 cajun_seasoning,,Cajun seasoning,2,tsp,cajun-seasoning,
+oil,,oil for the skillet,,,neutral-oil,
 salt,,salt,1/2,tsp,salt,

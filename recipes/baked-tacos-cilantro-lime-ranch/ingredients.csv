@@ -1,0 +1,24 @@
+token,option,display,ratio,unit,ingredient_id,prep,section
+oil,,olive oil,2,tbsp,olive_oil,,Tacos
+beef,,ground beef,1,lb,ground-beef,,Tacos
+onion,,yellow onion,1,count,onion,chopped,Tacos
+chili,,chili powder,2,tsp,chili-powder,,Tacos
+paprika,,smoked paprika,2,tsp,paprika,,Tacos
+cumin,,ground cumin,1 1/2,tsp,cumin,,Tacos
+garlic,,garlic powder,1,tsp,garlic-powder,,Tacos
+flakes,,crushed red pepper flakes,1/4,tsp,crushed-red-pepper-flakes,,Tacos
+oregano,,oregano,1/2,tsp,oregano,,Tacos
+salt,,salt,1,tsp,salt,,Tacos
+water,,water,3/4,cup,water,,Tacos
+cilantro,,chopped fresh cilantro,1/4,cup,cilantro,,Tacos
+tortillas,,corn tortilla,12,count,corn-tortillas,,Tacos
+yogurt,,plain vegan yogurt,1,cup,nondairy-yogurt,,Cilantro lime ranch
+herbs,,fresh cilantro,3/4,cup,cilantro,,Cilantro lime ranch
+ranch_garlic,,garlic powder,1,tsp,garlic-powder,,Cilantro lime ranch
+ranch_onion,,onion powder,1,tsp,onion_powder,,Cilantro lime ranch
+limes,,lime,2,count,lime,,Cilantro lime ranch
+ranch_salt,,salt,1,tsp,salt,,Cilantro lime ranch
+avocado,,avocado,,,avocado,,Optional toppings
+beans,,refried beans,,,refried-beans,,Optional toppings
+salsa,,salsa,,,salsa,,Optional toppings
+red_onion,,red onion slices,,,onion,,Optional toppings

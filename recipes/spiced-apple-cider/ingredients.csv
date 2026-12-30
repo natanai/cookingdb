@@ -1,0 +1,6 @@
+token,option,display,ratio,unit,ingredient_id,prep,section
+apples,,apple,10,count,apples,,
+sticks,,cinnamon stick,3,count,cinnamon-sticks,,
+spice,,ground allspice,1/4,tsp,allspice,,
+cloves,,whole cloves,1,tsp,cloves-whole,,
+orange,,orange,1,count,navel-orange,sliced,

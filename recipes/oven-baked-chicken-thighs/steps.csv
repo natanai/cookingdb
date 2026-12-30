@@ -1,0 +1,5 @@
+section,text
+,Put a baking pan in the oven and preheat to 400°F.
+,"Mix {{oil}}, {{garlic}}, {{onion}}, {{paprika}}, {{italian}}, {{oregano}} and {{salt}} into a paste. Rub all over {{chicken}}."
+,Arrange the chicken on the hot pan and dot with {{butter}}.
+,"Bake {{#if chicken=thighs}}35–45 minutes{{/if}}{{#if chicken=breasts}}about 18–20 minutes{{/if}}, until the thickest part reaches 165°F."
