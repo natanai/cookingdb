@@ -1,7 +1,8 @@
 token,option,display,ratio,unit,ingredient_id,prep
-sweet_potato,,sweet potato,1,medium,sweet-potato,peeled and chopped
+sweet_potato,,mashed sweet potato,1,cup,mashed-sweet-potato,
 rice_flour,,white rice flour,3/4,cup,rice-flour,
-tapioca_flour,,tapioca flour/starch,1/3,cup,tapioca-starch,
+tapioca_flour,tapioca,tapioca flour,1/3,cup,tapioca-starch,
+tapioca_flour,arrowroot,arrowroot starch,1/3,cup,arrowroot-starch,
 baking_powder,,baking powder,1,tsp,baking-powder,
 salt,,salt,1/2,tsp,salt,
 oil,oil,neutral oil,1,tsp,neutral-oil,

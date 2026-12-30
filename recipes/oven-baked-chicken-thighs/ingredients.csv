@@ -1,0 +1,11 @@
+token,option,display,ratio,unit,ingredient_id,prep,section
+oil,,olive oil,2,tbsp,olive_oil,,
+garlic,,garlic powder,2,tsp,garlic-powder,,
+onion,,onion powder,2,tsp,onion_powder,,
+paprika,,paprika,1,tsp,paprika,,
+italian,,Italian seasoning,1,tsp,italian_seasoning,,
+oregano,,dried oregano,1,tsp,oregano,,
+salt,,salt,2,tsp,salt,,
+chicken,thighs,chicken thighs,2,lb,chicken-thighs,,
+chicken,breasts,thin chicken breasts,2,lb,chicken-breast,,
+butter,,butter,1,tbsp,butter,,

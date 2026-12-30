@@ -1,0 +1,4 @@
+section,text
+,Bring {{liquid}} to a boil in a small saucepan.{{#if liquid=coconut}} You can replace part of the coconut milk with water.{{/if}}
+,"Measure {{fruit}}. For softer fruit, especially berries, add it now. Otherwise save it for the end."
+,"Stir in {{oats}} and cook until the liquid is absorbed. Remove from the heat. Stir in {{seeds}}, {{cinnamon}} and any reserved fruit."

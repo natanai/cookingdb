@@ -1,0 +1,17 @@
+token,option,display,ratio,unit,ingredient_id,prep,section
+avocado,,large ripe avocado,1,count,avocado,,Avocado sauce
+juice,,fresh lemon juice,3,tbsp,lemon-juice,,Avocado sauce
+basil,,loosely packed fresh basil leaves,1,cup,fresh-basil,,Avocado sauce
+cilantro,,cilantro,1/4,cup,cilantro,,Avocado sauce
+garlic_powder,,garlic powder,1,tsp,garlic-powder,,Avocado sauce
+salt,,salt,1,tsp,salt,,Avocado sauce
+paprika,,smoked paprika,1/4,tsp,paprika,,Avocado sauce
+sauce_milk,,almond milk,1/2,cup,almond-milk,,Avocado sauce
+pasta,,egg-free macaroni,10,oz,macaroni,,Pasta and cream base
+garlic,,garlic cloves,4,clove,garlic,minced,Pasta and cream base
+oil,,olive oil,3 1/2,tbsp,olive_oil,,Pasta and cream base
+flour,arrowroot,arrowroot flour,3,tbsp,arrowroot-starch,,Pasta and cream base
+flour,wheat,flour,3,tbsp,wheat-flour,,Pasta and cream base
+milk,,almond milk,1 1/4,cup,almond-milk,,Pasta and cream base
+garnish,tomatoes,chopped tomatoes,,,tomatoes,,Pasta and cream base
+garnish,parmesan,vegan Parmesan,,,vegan-parmesan,,Pasta and cream base

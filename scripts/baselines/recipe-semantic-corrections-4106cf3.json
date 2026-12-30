@@ -1,6 +1,6 @@
 {
   "baseline_commit": "4106cf33ca008d4cf938abb98b03fb3a8a06006f",
-  "reviewed_on": "2026-09-24",
+  "reviewed_on": "2026-12-30",
   "recipes": {
     "anti-histamine-turkey-kale-sweet-potato-skillet": {
       "baseline_hash": "cc9386f71f035d7b8fec76976408b697b0923931cb15587b0c0716f7916829c7",
@@ -50,6 +50,76 @@
         "f988d5e7f2680932f9df54ba6fecd01d531b0263",
         "02986331d1447f52d4a75382fa4430fb45f0935b",
         "aebe6a9b0912573f5f875a142fdc09487448066e"
+      ]
+    },
+    "arugula-fennel-citrus-salad": {
+      "baseline_hash": "c30e4702eed71e7eae590ce029593142be016a3c01f28bbaa695e2699685d50a",
+      "approved_hash": "29a7f3e11b524bfbaea987302417acb505d07480784bd43b5a2d947107405c35",
+      "reason": "Include in the Paige collection. Match the reserved citrus juice to the scaled oil volume.",
+      "evidence": [
+        "Handwritten cookbook, page 58–59",
+        "recipes/arugula-fennel-citrus-salad/meta.csv",
+        "recipes/arugula-fennel-citrus-salad/steps.csv"
+      ]
+    },
+    "cajun-skillet": {
+      "baseline_hash": "081d957198404d56bca062b372cace14f6d5ef4c5da57f002418ff687666b5a3",
+      "approved_hash": "5fc69df07ea380380a05c6787bb9d5fdee2e401f4bff26e14d0763177c19d1b9",
+      "reason": "Include in the Paige collection. Restore vegetable and sausage prep, the unmeasured skillet oil and the asparagus draining sequence.",
+      "evidence": [
+        "Handwritten cookbook, page 110–111",
+        "recipes/cajun-skillet/meta.csv",
+        "recipes/cajun-skillet/steps.csv"
+      ]
+    },
+    "crispy-chicken-salad-mango-dressing": {
+      "baseline_hash": "71462cb60e72f08b4fc5353533d84503fc489baeac8e70697622153221cf9ff1",
+      "approved_hash": "f2e8ee17e76e04b6e23610f8ca94b44384b50a2a71cac05b4c493a128fa5c511",
+      "reason": "Include in the Paige collection. Use the lemon juice catalog entry for the dressing and specify the chicken temperature.",
+      "evidence": [
+        "Handwritten cookbook, page 56",
+        "recipes/crispy-chicken-salad-mango-dressing/meta.csv",
+        "recipes/crispy-chicken-salad-mango-dressing/steps.csv"
+      ]
+    },
+    "lemon-cake": {
+      "baseline_hash": "db106059e7dd9f5999704c29a4df905f260eeffe7e8d87e8ac0aa660ca330ef6",
+      "approved_hash": "dabe1c09a8692ed2e84182ab21bbce11f07e092d1084d347815ce393f5f8ecbc",
+      "reason": "Include in the Paige collection. Restore the zest garnish, batter consistency and timing note. Correct juice IDs, clarify the base pan and label the yield estimate.",
+      "evidence": [
+        "Handwritten cookbook, page 206",
+        "recipes/lemon-cake/meta.csv",
+        "recipes/lemon-cake/steps.csv"
+      ]
+    },
+    "lemon-pepper-chicken": {
+      "baseline_hash": "84faa4788e436d2fb121238dddb4fb6fba99b854461d727959f4c665a52f0a00",
+      "approved_hash": "a961352a70c4c1e150c12f91387b1e00766148e0578561b7e2108e96980fe113",
+      "reason": "Include in the Paige collection. Record four thin cuts per original batch. Avoid re-counting measured ingredients across steps and specify the chicken temperature.",
+      "evidence": [
+        "Handwritten cookbook, page 106",
+        "recipes/lemon-pepper-chicken/meta.csv",
+        "recipes/lemon-pepper-chicken/steps.csv"
+      ]
+    },
+    "sweet-potato-pizza-crust": {
+      "baseline_hash": "2b94285e096fbfb664cf46df508d34904fc4313eeab6da709b6a9828de88a3c4",
+      "approved_hash": "ba3c08fecbb36ba2f9c5ee9ac046c6ce5a449a53b4c8854eb6990289b6711000",
+      "reason": "Include in the Paige collection. Scale the measured mashed potato, retain the existing arrowroot alternative as a choice and preserve the separate crust page.",
+      "evidence": [
+        "Handwritten cookbook, page 118",
+        "recipes/sweet-potato-pizza-crust/meta.csv",
+        "recipes/sweet-potato-pizza-crust/steps.csv"
+      ]
+    },
+    "turmeric-chicken-curry": {
+      "baseline_hash": "c15d8dc0aa18aebc956062b1c447c91a9271fbc8b65c9d0a69e6502d1fbdaf49",
+      "approved_hash": "62b0a45d6b076a850b07747bd4510fd8bb218011b67e0cf46a07cab3a436e5e1",
+      "reason": "Include in the Paige collection. Restore four servings, vegetable suggestions, prep and wild rice. Count a single selected side instead of adding rice and cauliflower rice together.",
+      "evidence": [
+        "Handwritten cookbook, page 108",
+        "recipes/turmeric-chicken-curry/meta.csv",
+        "recipes/turmeric-chicken-curry/steps.csv"
       ]
     }
   }
